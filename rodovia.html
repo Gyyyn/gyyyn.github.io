@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SerraEng GIS — Simulador de Traçado Rodoviário</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    canvas {
+      touch-action: none;
+      display: block;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    input[type="range"] {
+      accent-color: #38bdf8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Top Navigation & Guided Decision Stepper -->
+  <header class="bg-slate-900/95 border-b border-slate-800 px-4 py-3 sticky top-0 z-30 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+          <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">SerraEng GIS</h1>
+            <span class="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30">
+              Decisão de Traçado
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">Simulador de mapeamento topográfico, greide e obras de arte em serra</p>
+        </div>
+      </div>
+
+      <!-- Guided Learning Steps -->
+      <nav aria-label="Etapas do processo" class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+        <button onclick="setGuideStep(1)" id="step-btn-1" class="step-pill px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap flex items-center gap-1.5 bg-sky-500/20 text-sky-300 border border-sky-500/40">
+          <span class="font-mono font-bold">01</span> Mapeamento LiDAR
+        </button>
+        <button onclick="setGuideStep(2)" id="step-btn-2" class="step-pill px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap flex items-center gap-1.5 bg-slate-800/80 text-slate-400 border border-slate-700/80 hover:text-slate-200">
+          <span class="font-mono font-bold">02</span> Limite de Rampa (Greide)
+        </button>
+        <button onclick="setGuideStep(3)" id="step-btn-3" class="step-pill px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap flex items-center gap-1.5 bg-slate-800/80 text-slate-400 border border-slate-700/80 hover:text-slate-200">
+          <span class="font-mono font-bold">03</span> Encosta vs. Túneis/Viadutos
+        </button>
+        <button onclick="setGuideStep(4)" id="step-btn-4" class="step-pill px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap flex items-center gap-1.5 bg-slate-800/80 text-slate-400 border border-slate-700/80 hover:text-slate-200">
+          <span class="font-mono font-bold">04</span> Projeto Livre
+        </button>
+      </nav>
+    </div>
+
+    <!-- Contextual Engineering Guide Banner -->
+    <div class="max-w-[1600px] mx-auto mt-2.5 pt-2.5 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+      <div class="flex items-start sm:items-center gap-2 text-slate-300">
+        <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono text-[11px] shrink-0">NOTA TÉCNICA</span>
+        <p id="guide-text" class="leading-relaxed">
+          O levantamento LiDAR revela 600m de desnível entre o Vale (100m) e o Planalto (700m). Observe a <strong>Garganta Topográfica</strong> no centro (ponto mais baixo entre os picos) e as zonas proibidas em vermelho e verde.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="guide-action-btn" onclick="applyStepPreset()" class="px-3 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold transition text-xs shadow-sm">
+          Testar Traçado Direto (Erro Comum) →
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Interactive Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- Left/Center Column: Map & Longitudinal Profile (8 cols on lg) -->
+    <div class="lg:col-span-8 flex flex-col gap-4">
+
+      <!-- Topographic Map Card -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col shadow-xl">
+        <!-- Map Toolbar -->
+        <div class="px-3.5 py-2.5 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <!-- Presets -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">Cenários:</span>
+            <button onclick="loadPreset('direct')" id="preset-direct" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              1. Linha Reta (Inviável)
+            </button>
+            <button onclick="loadPreset('classic')" id="preset-classic" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              2. Serpentina (Encosta)
+            </button>
+            <button onclick="loadPreset('modern')" id="preset-modern" class="preset-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              3. Estilo Imigrantes (Túneis/Viadutos)
+            </button>
+          </div>
+
+          <!-- Layer Toggles -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="toggleLayer('contours')" id="layer-contours" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40 transition">
+              Curvas de Nível
+            </button>
+            <button onclick="toggleLayer('geotech')" id="layer-geotech" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-500/40 transition">
+              Risco Geotécnico
+            </button>
+            <button onclick="toggleLayer('env')" id="layer-env" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition">
+              Reserva / Nascente
+            </button>
+          </div>
+        </div>
+
+        <!-- Map Canvas Container -->
+        <div class="relative w-full h-[360px] sm:h-[430px] bg-slate-950 select-none" id="map-container">
+          <canvas id="mapCanvas" class="w-full h-full cursor-crosshair"></canvas>
+
+          <!-- Floating LiDAR Probe Readout (Top Left) -->
+          <div class="absolute top-3 left-3 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-2 text-xs pointer-events-none shadow-lg">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-0.5">Sonda LiDAR / Terreno</div>
+            <div class="font-mono text-slate-200 flex items-center gap-3">
+              <span>Cota: <strong id="probe-elev" class="text-sky-400">-- m</strong></span>
+              <span>Solo: <strong id="probe-soil" class="text-emerald-400">--</strong></span>
+            </div>
+          </div>
+
+          <!-- Interactive Waypoint Controls (Top Right) -->
+          <div class="absolute top-3 right-3 flex items-center gap-1.5">
+            <button onclick="deleteSelectedWaypoint()" id="btn-delete-wp" disabled class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-rose-950/90 disabled:opacity-40 disabled:pointer-events-none text-rose-300 border border-slate-700/80 text-xs font-medium backdrop-blur-md transition shadow-lg">
+              Remover Ponto
+            </button>
+            <button onclick="resetWaypoints()" class="px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700/80 text-xs font-medium backdrop-blur-md transition shadow-lg">
+              Limpar Curvas
+            </button>
+          </div>
+
+          <!-- Floating Legend & Instructions (Bottom Left) -->
+          <div class="absolute bottom-3 left-3 right-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2 pointer-events-none">
+            <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-2 text-[11px] text-slate-300 flex flex-wrap items-center gap-x-3 gap-y-1 shadow-lg">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Pista em Encosta</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span> Viaduto</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-400 inline-block"></span> Túnel</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Rampa Crítica (&gt;Greide)</span>
+            </div>
+            <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-1.5 text-[11px] text-slate-400 shadow-lg self-start sm:self-auto">
+              Clique na linha para criar curva • Arraste os pontos brancos
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Longitudinal Profile Card (Perfil Longitudinal / Greide) -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col shadow-xl">
+        <div class="px-3.5 py-2 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-200">Perfil Longitudinal (Elevação × Distância)</h2>
+            <span class="text-[11px] text-slate-400 hidden sm:inline">— Análise de Greide, Corte e Aterro</span>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-mono">
+            <span class="flex items-center gap-1 text-orange-300"><span class="w-2 h-2 bg-orange-500/70 rounded-sm"></span> Corte</span>
+            <span class="flex items-center gap-1 text-sky-300"><span class="w-2 h-2 bg-sky-500/70 rounded-sm"></span> Aterro</span>
+            <span class="flex items-center gap-1 text-cyan-300"><span class="w-2 h-2 bg-cyan-400 rounded-sm"></span> Viaduto</span>
+            <span class="flex items-center gap-1 text-purple-300"><span class="w-2 h-2 bg-purple-400 rounded-sm"></span> Túnel</span>
+          </div>
+        </div>
+        <div class="relative w-full h-[190px] sm:h-[210px] bg-slate-950" id="profile-container">
+          <canvas id="profileCanvas" class="w-full h-full"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right Column: Engineering Parameters & Decision Telemetry (4 cols on lg) -->
+    <aside class="lg:col-span-4 flex flex-col gap-4">
+
+      <!-- Chief Engineer Verdict Card -->
+      <section id="verdict-card" class="bg-slate-900 border-2 border-emerald-500/40 rounded-2xl p-4 shadow-xl transition-colors">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Parecer Técnico</span>
+          <span id="verdict-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+            TRAÇADO VIÁVEL
+          </span>
+        </div>
+        <h3 id="verdict-title" class="font-bold text-sm text-white mb-1">Engenharia equilibrada na encosta</h3>
+        <p id="verdict-desc" class="text-xs text-slate-300 leading-relaxed">
+          A rodovia utiliza curvas de nível para manter a inclinação dentro do limite seguro para caminhões pesados e aproveita a garganta topográfica.
+        </p>
+      </section>
+
+      <!-- Design Decisions / Parameters -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-4 shadow-xl">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 border-b border-slate-800 pb-2">
+          Decisões de Projeto
+        </h2>
+
+        <!-- Construction Philosophy Toggle -->
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Filosofia Construtiva</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="setBuildMode('slope')" id="mode-slope" class="p-2.5 rounded-xl border text-left transition bg-amber-500/15 border-amber-500/50 text-amber-200">
+              <div class="text-xs font-bold">Encosta Clássica</div>
+              <div class="text-[11px] opacity-80 mt-0.5">Corte, aterro e muros de arrimo</div>
+            </button>
+            <button onclick="setBuildMode('structures')" id="mode-structures" class="p-2.5 rounded-xl border text-left transition bg-slate-800/70 border-slate-700 text-slate-400 hover:text-slate-200">
+              <div class="text-xs font-bold">Obras de Arte</div>
+              <div class="text-[11px] opacity-80 mt-0.5">Túneis e viadutos elevados</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Max Grade Slider -->
+        <div>
+          <div class="flex items-center justify-between text-xs mb-1">
+            <label for="max-grade-slider" class="font-medium text-slate-300">Greide Máximo Permitido (Rampa)</label>
+            <span id="max-grade-label" class="font-mono font-bold text-sky-400">6.5%</span>
+          </div>
+          <input id="max-grade-slider" type="range" min="4.5" max="10.0" step="0.5" value="6.5" oninput="updateMaxGrade(this.value)" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" />
+          <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+            <span>4.5% (Rodovia Expressa)</span>
+            <span>7.0% (Padrão)</span>
+            <span>10% (Íngreme)</span>
+          </div>
+        </div>
+
+        <!-- Truck Test Simulation Toggle -->
+        <div class="flex items-center justify-between pt-2 border-t border-slate-800/80">
+          <div>
+            <div class="text-xs font-medium text-slate-300">Simular Tráfego Pesado</div>
+            <div class="text-[11px] text-slate-500">Testa perda de potência em rampas</div>
+          </div>
+          <button onclick="toggleTruckSim()" id="btn-truck-sim" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition">
+            Ativo
+          </button>
+        </div>
+      </section>
+
+      <!-- Engineering Telemetry KPIs -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3 shadow-xl">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300 border-b border-slate-800 pb-2">
+          Indicadores Técnicos e Econômicos
+        </h2>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <!-- Total Length -->
+          <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-2.5">
+            <div class="text-[11px] text-slate-400">Extensão da Serra</div>
+            <div id="kpi-length" class="font-mono text-base font-bold text-white mt-0.5">11.4 km</div>
+            <div id="kpi-time" class="text-[11px] font-mono text-slate-500">~13 min</div>
+          </div>
+
+          <!-- Max Grade Achieved -->
+          <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-2.5">
+            <div class="text-[11px] text-slate-400">Rampa Máxima</div>
+            <div id="kpi-grade" class="font-mono text-base font-bold text-emerald-400 mt-0.5">6.1%</div>
+            <div id="kpi-grade-sub" class="text-[11px] font-mono text-slate-500">Limite: 6.5%</div>
+          </div>
+
+          <!-- Special Structures -->
+          <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-2.5">
+            <div class="text-[11px] text-slate-400">Túneis / Viadutos</div>
+            <div id="kpi-oae" class="font-mono text-sm font-bold text-cyan-300 mt-0.5">0.0 / 0.0 km</div>
+            <div class="text-[11px] text-slate-500">Obras de Arte</div>
+          </div>
+
+          <!-- Estimated Cost -->
+          <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-2.5">
+            <div class="text-[11px] text-slate-400">Custo Estimado</div>
+            <div id="kpi-cost" class="font-mono text-base font-bold text-amber-300 mt-0.5">R$ 680 Mi</div>
+            <div id="kpi-cost-sub" class="text-[11px] text-slate-500">Implantação</div>
+          </div>
+        </div>
+
+        <!-- Cut & Fill Balance Bar (Diagrama de Brückner simplificado) -->
+        <div class="bg-slate-950/80 border border-slate-800/90 rounded-xl p-3 mt-0.5">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="text-slate-300 font-medium">Compensação Corte × Aterro</span>
+            <span id="kpi-balance-label" class="font-mono text-[11px] text-emerald-400">Equilibrado (92%)</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden flex">
+            <div id="bar-cut" class="bg-orange-500 h-full transition-all duration-300" style="width: 52%"></div>
+            <div id="bar-fill" class="bg-sky-500 h-full transition-all duration-300" style="width: 48%"></div>
+          </div>
+          <div class="flex justify-between text-[10px] font-mono text-slate-400 mt-1.5">
+            <span id="txt-cut">Corte: 1.2M m³</span>
+            <span id="txt-fill">Aterro: 1.1M m³</span>
+          </div>
+        </div>
+
+        <!-- Environmental & Geotechnical Alerts -->
+        <div id="alerts-box" class="flex flex-col gap-1.5 text-xs">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * SERRAENG GIS — MOTOR DE SIMULAÇÃO TOPOGRÁFICA E TRAÇADO RODOVIÁRIO
+     * ============================================================================
+     */
+
+    // --- 1. ESTADO GLOBAL DO PROJETO ---
+    const state = {
+      // Domínio físico: 10.000m (10 km) x 6.500m (6.5 km)
+      domainWidthMeters: 10000,
+      domainHeightMeters: 6500,
+
+      // Pontos fixos obrigatórios (Base no Vale e Topo no Planalto)
+      startPoint: { x: 0.10, y: 0.84, label: 'Vale (100m)' },
+      endPoint:   { x: 0.89, y: 0.16, label: 'Planalto (700m)' },
+
+      // Pontos intermediários (vértices de curva manipuláveis pelo usuário)
+      waypoints: [],
+      selectedWaypointIndex: -1,
+      draggingWaypointIndex: -1,
+
+      // Parâmetros de engenharia
+      maxGradePercent: 6.5,
+      buildMode: 'slope', // 'slope' (Encosta) ou 'structures' (Túneis e Viadutos)
+      activePreset: 'classic',
+      guideStep: 1,
+
+      // Camadas visuais
+      layers: {
+        contours: true,
+        geotech: true,
+        env: true,
+      },
+
+      // Sonda do cursor LiDAR
+      cursor: { active: false, nx: 0.5, ny: 0.5 },
+
+      // Simulação do caminhão de teste
+      truckSim: true,
+      truckProgress: 0, // 0 a 1 ao longo do traçado
+      lastTimestamp: 0,
+
+      // Resultados calculados do traçado atual
+      routeData: null,
+    };
+
+    // Zonas de Restrição / Pontos Notáveis do Terreno (coordenadas normalizadas 0..1)
+    const TERRAIN_FEATURES = {
+      // Garganta topográfica (sela natural entre dois picos)
+      saddle: { x: 0.50, y: 0.50, radius: 0.08, label: 'Garganta Natural (520m)' },
+      // Área de risco geotécnico (solo coluvionar instável sujeito a deslizamentos)
+      landslide: { x: 0.65, y: 0.38, radius: 0.095, label: 'Risco de Deslizamento' },
+      // Reserva ambiental e nascente principal
+      spring: { x: 0.36, y: 0.62, radius: 0.105, label: 'Nascente / Reserva' },
+    };
+
+    // --- 2. MODELO MATEMÁTICO DO RELEVO (LIDAR / MDT) ---
+    function getTerrainElevation(nx, ny) {
+      // Rampa base do vale (inferior esquerdo) para o planalto (superior direito)
+      const diagonalProgress = Math.max(0, Math.min(1, (nx * 0.62 + (1 - ny) * 0.58 - 0.12) / 0.88));
+      // Curva sigmoide suave para simular a escarpa da serra
+      const smoothEscarpment = diagonalProgress * diagonalProgress * (3 - 2 * diagonalProgress);
+      let elev = 95 + smoothEscarpment * 610;
+
+      // Pico Norte (rocha granítica alta)
+      const dPeak1 = Math.hypot((nx - 0.36) * 1.15, ny - 0.28);
+      elev += 265 * Math.exp(-(dPeak1 * dPeak1) / 0.024);
+
+      // Pico Sul (maciço rochoso)
+      const dPeak2 = Math.hypot((nx - 0.69) * 1.1, ny - 0.72);
+      elev += 245 * Math.exp(-(dPeak2 * dPeak2) / 0.028);
+
+      // Vale encaixado do rio (corta a encosta perto da nascente)
+      const dValley = Math.hypot((nx - 0.38) * 1.1, (ny - 0.64) * 1.2);
+      elev -= 115 * Math.exp(-(dValley * dValley) / 0.016);
+
+      // Garganta topográfica (sela entre Pico Norte e Pico Sul)
+      const dSaddle = Math.hypot(nx - 0.50, ny - 0.50);
+      elev -= 55 * Math.exp(-(dSaddle * dSaddle) / 0.015);
+
+      // Micro-ondulações naturais do terreno
+      elev += 10 * Math.sin(nx * 19) * Math.cos(ny * 17);
+
+      return Math.max(80, Math.min(890, elev));
+    }
+
+    function getSoilInfo(nx, ny) {
+      const dSlide = Math.hypot(nx - TERRAIN_FEATURES.landslide.x, ny - TERRAIN_FEATURES.landslide.y);
+      if (dSlide < TERRAIN_FEATURES.landslide.radius) {
+        return { type: 'Solo Instável (Tálus)', risk: 'high' };
+      }
+      const dEnv = Math.hypot(nx - TERRAIN_FEATURES.spring.x, ny - TERRAIN_FEATURES.spring.y);
+      if (dEnv < TERRAIN_FEATURES.spring.radius) {
+        return { type: 'Mata Atlântica / Nascente', risk: 'env' };
+      }
+      const elev = getTerrainElevation(nx, ny);
+      if (elev > 560) {
+        return { type: 'Granito Sã (Rocha Dura)', risk: 'rock' };
+      }
+      return { type: 'Solo Residual Firme', risk: 'low' };
+    }
+
+    // --- 3. CENÁRIOS PREDEFINIDOS DE ENGENHARIA ---
+    const PRESETS = {
+      direct: {
+        buildMode: 'slope',
+        maxGrade: 6.5,
+        waypoints: [
+          { x: 0.49, y: 0.50 },
+        ],
+      },
+      classic: {
+        buildMode: 'slope',
+        maxGrade: 6.5,
+        // Serpentina clássica que alonga o percurso acompanhando curvas de nível e desviando das restrições
+        waypoints: [
+          { x: 0.23, y: 0.82 },
+          { x: 0.21, y: 0.66 },
+          { x: 0.24, y: 0.49 },
+          { x: 0.46, y: 0.53 },
+          { x: 0.54, y: 0.66 },
+          { x: 0.78, y: 0.55 },
+          { x: 0.83, y: 0.35 },
+        ],
+      },
+      modern: {
+        buildMode: 'structures',
+        maxGrade: 6.5,
+        // Traçado moderno estilo Pista Descendente da Imigrantes: cruza o vale com viaduto e atravessa o maciço com túneis
+        waypoints: [
+          { x: 0.28, y: 0.72 },
+          { x: 0.42, y: 0.56 },
+          { x: 0.58, y: 0.34 },
+          { x: 0.75, y: 0.24 },
+        ],
+      },
+    };
+
+    function loadPreset(presetKey) {
+      const preset = PRESETS[presetKey];
+      if (!preset) return;
+
+      state.activePreset = presetKey;
+      state.waypoints = preset.waypoints.map(p => ({ ...p }));
+      state.selectedWaypointIndex = -1;
+      state.truckProgress = 0;
+
+      setBuildMode(preset.buildMode, false);
+      updateMaxGrade(preset.maxGrade, false);
+
+      // Atualiza visual dos botões de cenário
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.classList.remove('bg-sky-500/20', 'text-sky-300', 'border-sky-500/50');
+        btn.classList.add('bg-slate-800', 'text-slate-300', 'border-slate-700');
+      });
+      const activeBtn = document.getElementById(`preset-${presetKey}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('bg-slate-800', 'text-slate-300', 'border-slate-700');
+        activeBtn.classList.add('bg-sky-500/20', 'text-sky-300', 'border-sky-500/50');
+      }
+
+      recalculateRoute();
+    }
+
+    // --- 4. GUIA PASSO A PASSO DO PROCESSO DE DECISÃO ---
+    const GUIDE_STEPS = {
+      1: {
+        text: '1. Mapeamento LiDAR: Observe o desnível de 600m entre o Vale (100m) e o Planalto (700m). Engenheiros identificam a Garganta Natural (passagem mais baixa) e marcam áreas proibidas (Deslizamento e Nascente).',
+        actionLabel: 'Avançar: Testar Reta Direta →',
+        nextAction: () => { setGuideStep(2); loadPreset('direct'); },
+      },
+      2: {
+        text: '2. A Regra do Greide: Em linha reta, a rampa passa de 11% — caminhões superaquecem na subida e perdem freio na descida. Precisamos "esticar" a estrada em serpentinas para manter a inclinação abaixo de 6.5%.',
+        actionLabel: 'Avançar: Aplicar Serpentina →',
+        nextAction: () => { setGuideStep(3); loadPreset('classic'); },
+      },
+      3: {
+        text: '3. Encosta vs. Obras de Arte: Veja como a serpentina alonga o trajeto para suavizar a rampa. Agora compare com o "Estilo Imigrantes", que usa Túneis e Viadutos para encurtar a viagem sem desmatar a serra.',
+        actionLabel: 'Testar Túneis e Viadutos →',
+        nextAction: () => { setGuideStep(4); loadPreset('modern'); },
+      },
+      4: {
+        text: '4. Laboratório Livre: Clique em qualquer trecho da estrada para criar novas curvas, arraste os pontos brancos ou alterne entre Corte/Aterro e Túneis/Viadutos para otimizar custo, segurança e meio ambiente!',
+        actionLabel: 'Resetar para Serpentina',
+        nextAction: () => { loadPreset('classic'); },
+      },
+    };
+
+    function setGuideStep(step) {
+      state.guideStep = step;
+      const info = GUIDE_STEPS[step];
+      document.getElementById('guide-text').innerHTML = info.text;
+      document.getElementById('guide-action-btn').textContent = info.actionLabel;
+
+      for (let i = 1; i <= 4; i++) {
+        const pill = document.getElementById(`step-btn-${i}`);
+        if (i === step) {
+          pill.className = 'step-pill px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap flex items-center gap-1.5 bg-sky-500/20 text-sky-300 border border-sky-500/40';
+        } else {
+          pill.className = 'step-pill px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap flex items-center gap-1.5 bg-slate-800/80 text-slate-400 border border-slate-700/80 hover:text-slate-200';
+        }
+      }
+    }
+
+    function applyStepPreset() {
+      const info = GUIDE_STEPS[state.guideStep];
+      if (info && info.nextAction) info.nextAction();
+    }
+
+    // --- 5. SOLVER DE GEOMETRIA RODOVIÁRIA, GREIDE E VOLUMES ---
+    function buildSmoothHorizontalPath(rawPoints) {
+      // Converte vértices poligonais em curvas horizontais concordadas (fillets circulares)
+      if (rawPoints.length < 2) return [];
+      if (rawPoints.length === 2) {
+        return subdivideSegment(rawPoints[0], rawPoints[1], 180);
+      }
+
+      const path = [];
+      const cornerRadius = 0.045; // Raio mínimo de concordância horizontal normalizado
+      let prevExit = rawPoints[0];
+      let minCurveRadiusMeters = 999;
+
+      for (let i = 1; i < rawPoints.length - 1; i++) {
+        const pPrev = rawPoints[i - 1];
+        const pCurr = rawPoints[i];
+        const pNext = rawPoints[i + 1];
+
+        const v1x = pPrev.x - pCurr.x;
+        const v1y = pPrev.y - pCurr.y;
+        const v2x = pNext.x - pCurr.x;
+        const v2y = pNext.y - pCurr.y;
+
+        const len1 = Math.hypot(v1x, v1y);
+        const len2 = Math.hypot(v2x, v2y);
+
+        if (len1 < 0.005 || len2 < 0.005) continue;
+
+        const u1x = v1x / len1;
+        const u1y = v1y / len1;
+        const u2x = v2x / len2;
+        const u2y = v2y / len2;
+
+        // Ângulo interno entre os dois alinhamentos
+        const dot = Math.max(-1, Math.min(1, u1x * u2x + u1y * u2y));
+        const angle = Math.acos(dot);
+
+        // Estima raio físico da curva em metros
+        const distBack = Math.min(cornerRadius, len1 * 0.42, len2 * 0.42);
+        const physicalRadius = (distBack * state.domainWidthMeters) * Math.tan(angle / 2);
+        if (physicalRadius < minCurveRadiusMeters && angle < Math.PI * 0.92) {
+          minCurveRadiusMeters = Math.max(22, physicalRadius);
+        }
+
+        const entryPt = { x: pCurr.x + u1x * distBack, y: pCurr.y + u1y * distBack };
+        const exitPt  = { x: pCurr.x + u2x * distBack, y: pCurr.y + u2y * distBack };
+
+        // Trecho reto até a entrada da curva
+        const straightSeg = subdivideSegment(prevExit, entryPt, 60);
+        path.push(...straightSeg);
+
+        // Curva quadrática de Bézier suavizando o cotovelo
+        const curveSteps = 24;
+        for (let s = 1; s <= curveSteps; s++) {
+          const t = s / curveSteps;
+          const omt = 1 - t;
+          path.push({
+            x: omt * omt * entryPt.x + 2 * omt * t * pCurr.x + t * t * exitPt.x,
+            y: omt * omt * entryPt.y + 2 * omt * t * pCurr.y + t * t * exitPt.y,
+          });
+        }
+
+        prevExit = exitPt;
+      }
+
+      // Último trecho reto até o destino
+      path.push(...subdivideSegment(prevExit, rawPoints[rawPoints.length - 1], 60));
+      path.minCurveRadiusMeters = minCurveRadiusMeters;
+      return path;
+    }
+
+    function subdivideSegment(p1, p2, steps) {
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        pts.push({
+          x: p1.x + (p2.x - p1.x) * t,
+          y: p1.y + (p2.y - p1.y) * t,
+        });
+      }
+      return pts;
+    }
+
+    function recalculateRoute() {
+      const controlPoints = [state.startPoint, ...state.waypoints, state.endPoint];
+      const densePath = buildSmoothHorizontalPath(controlPoints);
+      if (densePath.length < 2) return;
+
+      // Reamostra o traçado com passo uniforme de ~35 metros
+      const samples = [];
+      let accumDist = 0;
+      samples.push({
+        x: densePath[0].x,
+        y: densePath[0].y,
+        dist: 0,
+        groundElev: getTerrainElevation(densePath[0].x, densePath[0].y),
+      });
+
+      for (let i = 1; i < densePath.length; i++) {
+        const dx = (densePath[i].x - densePath[i - 1].x) * state.domainWidthMeters;
+        const dy = (densePath[i].y - densePath[i - 1].y) * state.domainHeightMeters;
+        const ds = Math.hypot(dx, dy);
+        if (ds < 1) continue;
+        accumDist += ds;
+        samples.push({
+          x: densePath[i].x,
+          y: densePath[i].y,
+          dist: accumDist,
+          groundElev: getTerrainElevation(densePath[i].x, densePath[i].y),
+        });
+      }
+
+      const totalLengthMeters = accumDist;
+      const n = samples.length;
+
+      // Calcula a linha de Greide (elevação projetada da pista)
+      // Em modo 'structures', suavizamos fortemente o perfil vertical para permitir túneis e viadutos retos.
+      // Em modo 'slope', a estrada acompanha mais de perto o terreno natural com cortes/aterros locais.
+      const windowRadius = state.buildMode === 'structures'
+        ? Math.max(8, Math.floor(n * 0.22))
+        : Math.max(3, Math.floor(n * 0.045));
+
+      for (let i = 0; i < n; i++) {
+        if (i === 0) {
+          samples[i].roadElev = samples[0].groundElev;
+          continue;
+        }
+        if (i === n - 1) {
+          samples[i].roadElev = samples[n - 1].groundElev;
+          continue;
+        }
+
+        let sumElev = 0;
+        let weightSum = 0;
+        const startIdx = Math.max(0, i - windowRadius);
+        const endIdx = Math.min(n - 1, i + windowRadius);
+
+        for (let j = startIdx; j <= endIdx; j++) {
+          const distIdx = Math.abs(j - i) / (windowRadius + 1);
+          const w = 1 - distIdx * distIdx;
+          sumElev += samples[j].groundElev * w;
+          weightSum += w;
+        }
+
+        // Mistura com rampa linear global quando em modo obras de arte
+        const linearElev = samples[0].groundElev + (samples[n - 1].groundElev - samples[0].groundElev) * (samples[i].dist / totalLengthMeters);
+        const smoothedGround = sumElev / weightSum;
+
+        samples[i].roadElev = state.buildMode === 'structures'
+          ? smoothedGround * 0.52 + linearElev * 0.48
+          : smoothedGround;
+      }
+
+      // Garante ancoragem suave nas extremidades
+      const anchorBlend = Math.min(12, Math.floor(n * 0.08));
+      for (let i = 1; i < anchorBlend; i++) {
+        const t = i / anchorBlend;
+        samples[i].roadElev = samples[0].groundElev * (1 - t) + samples[i].roadElev * t;
+        const ri = n - 1 - i;
+        samples[ri].roadElev = samples[n - 1].groundElev * (1 - t) + samples[ri].roadElev * t;
+      }
+
+      // Analisa cada segmento: inclinação (greide %), tipo de estrutura, corte/aterro e riscos
+      let maxGradeFound = 0;
+      let criticalSlopeMeters = 0;
+      let tunnelMeters = 0;
+      let viaductMeters = 0;
+      let cutVolumeM3 = 0;
+      let fillVolumeM3 = 0;
+      let hitsLandslideSurface = false;
+      let hitsSpringSurface = false;
+      let crossedLandslideViaTunnel = false;
+      let crossedSpringViaViaduct = false;
+
+      const platformWidth = 14; // Largura da plataforma da rodovia (m)
+
+      for (let i = 0; i < n; i++) {
+        const s = samples[i];
+        const ds = i === 0 ? 0 : (s.dist - samples[i - 1].dist);
+        const dz = i === 0 ? 0 : (s.roadElev - samples[i - 1].roadElev);
+        const gradePct = ds > 0 ? Math.abs(dz / ds) * 100 : 0;
+
+        s.gradePct = gradePct;
+        s.signedGradePct = ds > 0 ? (dz / ds) * 100 : 0;
+        if (gradePct > maxGradeFound) maxGradeFound = gradePct;
+
+        const diff = s.roadElev - s.groundElev; // + significa pista acima do solo; - significa pista abaixo do solo
+
+        // Classificação estrutural do trecho
+        if (state.buildMode === 'structures' && diff < -16) {
+          s.structure = 'tunnel';
+          tunnelMeters += ds;
+        } else if (state.buildMode === 'structures' && diff > 14) {
+          s.structure = 'viaduct';
+          viaductMeters += ds;
+        } else {
+          s.structure = 'earthwork';
+          // Cálculo simplificado de seção transversal trapezoidal de corte/aterro
+          const h = Math.abs(diff);
+          const area = platformWidth * h + 1.2 * h * h;
+          if (diff < 0) {
+            cutVolumeM3 += area * ds;
+          } else {
+            fillVolumeM3 += area * ds;
+          }
+        }
+
+        s.isCriticalSlope = gradePct > state.maxGradePercent;
+        if (s.isCriticalSlope) {
+          criticalSlopeMeters += ds;
+        }
+
+        // Checagem de zonas proibidas (Deslizamento e Nascente/Reserva)
+        const dSlide = Math.hypot(s.x - TERRAIN_FEATURES.landslide.x, s.y - TERRAIN_FEATURES.landslide.y);
+        if (dSlide < TERRAIN_FEATURES.landslide.radius) {
+          if (s.structure === 'tunnel') {
+            crossedLandslideViaTunnel = true;
+          } else {
+            hitsLandslideSurface = true;
+          }
+        }
+
+        const dSpring = Math.hypot(s.x - TERRAIN_FEATURES.spring.x, s.y - TERRAIN_FEATURES.spring.y);
+        if (dSpring < TERRAIN_FEATURES.spring.radius) {
+          if (s.structure === 'viaduct') {
+            crossedSpringViaViaduct = true;
+          } else {
+            hitsSpringSurface = true;
+          }
+        }
+      }
+
+      // Balanço de massas (Corte vs Aterro)
+      const totalEarth = cutVolumeM3 + fillVolumeM3;
+      const balanceRatio = totalEarth > 1000
+        ? 1 - Math.abs(cutVolumeM3 - fillVolumeM3) / totalEarth
+        : 1;
+
+      // Estimativa paramétrica de custos (em R$ Milhões)
+      const surfaceMeters = Math.max(0, totalLengthMeters - tunnelMeters - viaductMeters);
+      const costPaving = (surfaceMeters / 1000) * 18; // R$ 18M/km pista normal
+      const costEarthwork = ((cutVolumeM3 + fillVolumeM3) / 1000000) * 42; // R$ 42M por milhão de m³
+      const costTunnels = (tunnelMeters / 1000) * 260; // R$ 260M/km túnel em rocha
+      const costViaducts = (viaductMeters / 1000) * 165; // R$ 165M/km viaduto alto
+      const costRetaining = hitsLandslideSurface ? 320 : (state.buildMode === 'slope' ? (surfaceMeters / 1000) * 14 : 25);
+      const totalCostMillions = costPaving + costEarthwork + costTunnels + costViaducts + costRetaining;
+
+      // Velocidade média e tempo de travessia
+      const avgSpeedKmh = maxGradeFound > state.maxGradePercent + 2
+        ? 28
+        : (state.buildMode === 'structures' ? 75 : 52);
+      const travelMinutes = Math.round((totalLengthMeters / 1000) / avgSpeedKmh * 60);
+
+      state.routeData = {
+        samples,
+        totalLengthKm: totalLengthMeters / 1000,
+        travelMinutes,
+        maxGradeFound,
+        criticalSlopeKm: criticalSlopeMeters / 1000,
+        tunnelKm: tunnelMeters / 1000,
+        viaductKm: viaductMeters / 1000,
+        cutVolumeM3,
+        fillVolumeM3,
+        balanceRatio,
+        totalCostMillions,
+        hitsLandslideSurface,
+        hitsSpringSurface,
+        crossedLandslideViaTunnel,
+        crossedSpringViaViaduct,
+        minCurveRadiusMeters: densePath.minCurveRadiusMeters || 999,
+      };
+
+      updateDashboardUI();
+      renderProfile();
+    }
+
+    // --- 6. ATUALIZAÇÃO DO PAINEL DE TELEMETRIA E PARECER ---
+    function updateDashboardUI() {
+      const d = state.routeData;
+      if (!d) return;
+
+      document.getElementById('kpi-length').textContent = `${d.totalLengthKm.toFixed(1)} km`;
+      document.getElementById('kpi-time').textContent = `~${d.travelMinutes} min de travessia`;
+
+      const gradeEl = document.getElementById('kpi-grade');
+      gradeEl.textContent = `${d.maxGradeFound.toFixed(1)}%`;
+      document.getElementById('kpi-grade-sub').textContent = `Limite: ${state.maxGradePercent.toFixed(1)}%`;
+
+      const slopeExceeded = d.maxGradeFound > state.maxGradePercent + 0.15;
+      gradeEl.className = `font-mono text-base font-bold mt-0.5 ${slopeExceeded ? 'text-rose-400' : 'text-emerald-400'}`;
+
+      document.getElementById('kpi-oae').textContent = `${d.tunnelKm.toFixed(1)} / ${d.viaductKm.toFixed(1)} km`;
+
+      if (d.totalCostMillions >= 1000) {
+        document.getElementById('kpi-cost').textContent = `R$ ${(d.totalCostMillions / 1000).toFixed(2)} Bi`;
+      } else {
+        document.getElementById('kpi-cost').textContent = `R$ ${Math.round(d.totalCostMillions)} Mi`;
+      }
+      document.getElementById('kpi-cost-sub').textContent = state.buildMode === 'structures' ? 'Alto CAPEX / Baixo Impacto' : 'Terraplenagem & Contenção';
+
+      // Barra de Corte e Aterro
+      const totalEarth = d.cutVolumeM3 + d.fillVolumeM3;
+      const cutPct = totalEarth > 100 ? (d.cutVolumeM3 / totalEarth) * 100 : 50;
+      const fillPct = 100 - cutPct;
+      document.getElementById('bar-cut').style.width = `${cutPct.toFixed(1)}%`;
+      document.getElementById('bar-fill').style.width = `${fillPct.toFixed(1)}%`;
+      document.getElementById('txt-cut').textContent = `Corte: ${(d.cutVolumeM3 / 1e6).toFixed(2)}M m³`;
+      document.getElementById('txt-fill').textContent = `Aterro: ${(d.fillVolumeM3 / 1e6).toFixed(2)}M m³`;
+
+      const balPct = Math.round(d.balanceRatio * 100);
+      const balLabel = document.getElementById('kpi-balance-label');
+      balLabel.textContent = balPct >= 75 ? `Compensado (${balPct}%)` : `Desbalanceado (${balPct}%)`;
+      balLabel.className = `font-mono text-[11px] ${balPct >= 75 ? 'text-emerald-400' : 'text-amber-400'}`;
+
+      // Alertas Geotécnicos e Ambientais
+      const alertsBox = document.getElementById('alerts-box');
+      const alerts = [];
+
+      if (slopeExceeded) {
+        alerts.push({
+          type: 'error',
+          text: `Rampa crítica em ${d.criticalSlopeKm.toFixed(1)} km do trajeto (máx ${d.maxGradeFound.toFixed(1)}%). Caminhões superaquecem ou perdem freio.`,
+        });
+      }
+      if (d.hitsLandslideSurface) {
+        alerts.push({
+          type: 'error',
+          text: 'Corte em superfície cruza Área de Risco de Deslizamento (solo instável). Alto risco de ruptura de talude.',
+        });
+      }
+      if (d.hitsSpringSurface) {
+        alerts.push({
+          type: 'error',
+          text: 'Terraplenagem invade a Nascente / Reserva Ambiental. Obra embargada por impacto hídrico.',
+        });
+      }
+      if (d.minCurveRadiusMeters < 42) {
+        alerts.push({
+          type: 'warn',
+          text: `Curva muito fechada (Raio ~${Math.round(d.minCurveRadiusMeters)}m). Carretas longas terão dificuldade de manobra.`,
+        });
+      }
+      if (d.crossedSpringViaViaduct) {
+        alerts.push({
+          type: 'good',
+          text: 'Viaduto elevado cruza o vale preservando a floresta e a nascente intactas por baixo.',
+        });
+      }
+      if (d.crossedLandslideViaTunnel) {
+        alerts.push({
+          type: 'good',
+          text: 'Túnel profundo atravessa a rocha sã abaixo da camada instável com total segurança.',
+        });
+      }
+      if (alerts.length === 0) {
+        alerts.push({
+          type: 'good',
+          text: 'Nenhuma interferência crítica detectada. Drenagem e contenções dentro dos padrões normativos.',
+        });
+      }
+
+      alertsBox.innerHTML = alerts.map(a => {
+        const styles = a.type === 'error'
+          ? 'bg-rose-500/10 border-rose-500/30 text-rose-200'
+          : a.type === 'warn'
+            ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+            : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200';
+        const dot = a.type === 'error' ? 'bg-rose-500' : a.type === 'warn' ? 'bg-amber-400' : 'bg-emerald-400';
+        return `<div class="p-2 rounded-lg border ${styles} flex items-start gap-2 leading-snug">
+          <span class="w-2 h-2 rounded-full ${dot} mt-1 shrink-0"></span>
+          <span>${a.text}</span>
+        </div>`;
+      }).join('');
+
+      // Parecer Final do Engenheiro-Chefe
+      const vCard = document.getElementById('verdict-card');
+      const vBadge = document.getElementById('verdict-badge');
+      const vTitle = document.getElementById('verdict-title');
+      const vDesc = document.getElementById('verdict-desc');
+
+      const hasFatalIssue = slopeExceeded || d.hitsLandslideSurface || d.hitsSpringSurface;
+      const hasWarning = d.minCurveRadiusMeters < 42 || balPct < 65;
+
+      if (hasFatalIssue) {
+        vCard.className = 'bg-slate-900 border-2 border-rose-500/50 rounded-2xl p-4 shadow-xl transition-colors';
+        vBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold font-mono bg-rose-500/20 text-rose-300 border border-rose-500/40';
+        vBadge.textContent = 'PROJETO REPROVADO';
+
+        if (slopeExceeded) {
+          vTitle.textContent = 'Inclinação excessiva para o transporte de carga';
+          vDesc.textContent = `O traçado tenta vencer 600m de altura em apenas ${d.totalLengthKm.toFixed(1)} km, gerando rampas de ${d.maxGradeFound.toFixed(1)}%. Alongue o caminho criando curvas em zigue-zague ou aumente as obras de arte.`;
+        } else {
+          vTitle.textContent = 'Violação geotécnica ou ambiental';
+          vDesc.textContent = 'O traçado em superfície corta zonas proibidas. Desvie os pontos da estrada ou ative o modo "Obras de Arte" para cruzar com viadutos e túneis.';
+        }
+      } else if (hasWarning) {
+        vCard.className = 'bg-slate-900 border-2 border-amber-500/50 rounded-2xl p-4 shadow-xl transition-colors';
+        vBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold font-mono bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        vBadge.textContent = 'APROVADO COM RESSALVAS';
+        vTitle.textContent = 'Greide seguro, mas requer ajustes geométricos';
+        vDesc.textContent = 'A inclinação respeita o limite dos caminhões, porém há curvas fechadas ou excesso de bota-fora na terraplenagem que encarecem a operação.';
+      } else {
+        vCard.className = 'bg-slate-900 border-2 border-emerald-500/50 rounded-2xl p-4 shadow-xl transition-colors';
+        vBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        vBadge.textContent = 'TRAÇADO APROVADO';
+
+        if (state.buildMode === 'structures' && (d.tunnelKm > 0.3 || d.viaductKm > 0.3)) {
+          vTitle.textContent = 'Solução moderna de alta capacidade (Estilo Imigrantes)';
+          vDesc.textContent = `Com ${d.tunnelKm.toFixed(1)} km de túneis e ${d.viaductKm.toFixed(1)} km de viadutos, a rodovia vence a serra com rampas suaves (${d.maxGradeFound.toFixed(1)}%), alta velocidade e mínimo impacto na mata.`;
+        } else {
+          vTitle.textContent = 'Traçado clássico eficiente na encosta';
+          vDesc.textContent = `O desenvolvimento em curvas alonga o percurso para ${d.totalLengthKm.toFixed(1)} km, mantendo a rampa máxima em ${d.maxGradeFound.toFixed(1)}% com ótimo aproveitamento entre corte e aterro.`;
+        }
+      }
+    }
+
+    // --- 7. CONTROLES DE INTERFACE ---
+    function setBuildMode(mode, triggerRecalc = true) {
+      state.buildMode = mode;
+      const btnSlope = document.getElementById('mode-slope');
+      const btnStruct = document.getElementById('mode-structures');
+
+      if (mode === 'slope') {
+        btnSlope.className = 'p-2.5 rounded-xl border text-left transition bg-amber-500/15 border-amber-500/50 text-amber-200';
+        btnStruct.className = 'p-2.5 rounded-xl border text-left transition bg-slate-800/70 border-slate-700 text-slate-400 hover:text-slate-200';
+      } else {
+        btnStruct.className = 'p-2.5 rounded-xl border text-left transition bg-cyan-500/15 border-cyan-500/50 text-cyan-200';
+        btnSlope.className = 'p-2.5 rounded-xl border text-left transition bg-slate-800/70 border-slate-700 text-slate-400 hover:text-slate-200';
+      }
+
+      if (triggerRecalc) recalculateRoute();
+    }
+
+    function updateMaxGrade(val, triggerRecalc = true) {
+      state.maxGradePercent = parseFloat(val);
+      document.getElementById('max-grade-slider').value = state.maxGradePercent;
+      document.getElementById('max-grade-label').textContent = `${state.maxGradePercent.toFixed(1)}%`;
+      if (triggerRecalc) recalculateRoute();
+    }
+
+    function toggleLayer(layerKey) {
+      state.layers[layerKey] = !state.layers[layerKey];
+      const btn = document.getElementById(`layer-${layerKey}`);
+      const colorMap = {
+        contours: ['bg-sky-500/20', 'text-sky-300', 'border-sky-500/40'],
+        geotech: ['bg-rose-500/20', 'text-rose-300', 'border-rose-500/40'],
+        env: ['bg-emerald-500/20', 'text-emerald-300', 'border-emerald-500/40'],
+      };
+
+      if (state.layers[layerKey]) {
+        btn.classList.remove('bg-slate-800', 'text-slate-500', 'border-slate-700');
+        btn.classList.add(...colorMap[layerKey]);
+      } else {
+        btn.classList.remove(...colorMap[layerKey]);
+        btn.classList.add('bg-slate-800', 'text-slate-500', 'border-slate-700');
+      }
+
+      buildTerrainCache();
+    }
+
+    function toggleTruckSim() {
+      state.truckSim = !state.truckSim;
+      const btn = document.getElementById('btn-truck-sim');
+      if (state.truckSim) {
+        btn.textContent = 'Ativo';
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition';
+      } else {
+        btn.textContent = 'Pausado';
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700 transition';
+      }
+    }
+
+    function deleteSelectedWaypoint() {
+      if (state.selectedWaypointIndex >= 0 && state.selectedWaypointIndex < state.waypoints.length) {
+        state.waypoints.splice(state.selectedWaypointIndex, 1);
+        state.selectedWaypointIndex = -1;
+        updateDeleteButtonState();
+        recalculateRoute();
+      }
+    }
+
+    function resetWaypoints() {
+      state.waypoints = [];
+      state.selectedWaypointIndex = -1;
+      updateDeleteButtonState();
+      recalculateRoute();
+    }
+
+    function updateDeleteButtonState() {
+      const btn = document.getElementById('btn-delete-wp');
+      btn.disabled = state.selectedWaypointIndex < 0;
+    }
+
+    // --- 8. RENDERIZAÇÃO DO MAPA TOPOGRÁFICO (COM CACHE OFFSCREEN) ---
+    const mapCanvas = document.getElementById('mapCanvas');
+    const mapCtx = mapCanvas.getContext('2d');
+    const terrainCacheCanvas = document.createElement('canvas');
+    const terrainCacheCtx = terrainCacheCanvas.getContext('2d');
+
+    function buildTerrainCache() {
+      const w = mapCanvas.width;
+      const h = mapCanvas.height;
+      if (w === 0 || h === 0) return;
+
+      terrainCacheCanvas.width = w;
+      terrainCacheCanvas.height = h;
+
+      // 1. Relevo sombreado (Hillshade + Hipsometria)
+      const imgData = terrainCacheCtx.createImageData(w, h);
+      const data = imgData.data;
+      const step = 2; // Amostragem 2x2 para geração ultra-rápida
+
+      for (let py = 0; py < h; py += step) {
+        const ny = py / h;
+        for (let px = 0; px < w; px += step) {
+          const nx = px / w;
+          const elev = getTerrainElevation(nx, ny);
+
+          // Gradiente para sombreamento de relevo (luz vinda do Noroeste)
+          const eRight = getTerrainElevation(Math.min(1, nx + 0.006), ny);
+          const eDown  = getTerrainElevation(nx, Math.min(1, ny + 0.006));
+          const shade = ((elev - eRight) * 0.7 + (elev - eDown) * 0.7) * 0.65;
+
+          // Paleta hipsométrica natural (verde escuro no vale -> oliva -> marrom rochoso nos picos)
+          const t = Math.max(0, Math.min(1, (elev - 90) / 760));
+          let r = 18 + t * 52 + shade;
+          let g = 38 + t * 34 - (t * t * 18) + shade;
+          let b = 34 + t * 28 + shade * 0.8;
+
+          r = Math.max(8, Math.min(220, r));
+          g = Math.max(14, Math.min(220, g));
+          b = Math.max(18, Math.min(220, b));
+
+          for (let dy = 0; dy < step && py + dy < h; dy++) {
+            for (let dx = 0; dx < step && px + dx < w; dx++) {
+              const idx = ((py + dy) * w + (px + dx)) * 4;
+              data[idx] = r;
+              data[idx + 1] = g;
+              data[idx + 2] = b;
+              data[idx + 3] = 255;
+            }
+          }
+        }
+      }
+      terrainCacheCtx.putImageData(imgData, 0, 0);
+
+      // 2. Curvas de Nível (Isolinhas a cada 50m)
+      if (state.layers.contours) {
+        const cols = 110;
+        const rows = 75;
+        const grid = [];
+        for (let r = 0; r <= rows; r++) {
+          const rowArr = [];
+          for (let c = 0; c <= cols; c++) {
+            rowArr.push(getTerrainElevation(c / cols, r / rows));
+          }
+          grid.push(rowArr);
+        }
+
+        const cellW = w / cols;
+        const cellH = h / rows;
+
+        for (let level = 150; level <= 850; level += 50) {
+          const isMaster = level % 100 === 0;
+          terrainCacheCtx.beginPath();
+          terrainCacheCtx.strokeStyle = isMaster ? 'rgba(148, 163, 184, 0.34)' : 'rgba(148, 163, 184, 0.14)';
+          terrainCacheCtx.lineWidth = isMaster ? 1.2 : 0.7;
+
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const v0 = grid[r][c];
+              const v1 = grid[r][c + 1];
+              const v2 = grid[r + 1][c + 1];
+              const v3 = grid[r + 1][c];
+
+              const pts = [];
+              if ((v0 < level) !== (v1 < level)) {
+                const t = (level - v0) / (v1 - v0);
+                pts.push({ x: (c + t) * cellW, y: r * cellH });
+              }
+              if ((v1 < level) !== (v2 < level)) {
+                const t = (level - v1) / (v2 - v1);
+                pts.push({ x: (c + 1) * cellW, y: (r + t) * cellH });
+              }
+              if ((v3 < level) !== (v2 < level)) {
+                const t = (level - v3) / (v2 - v3);
+                pts.push({ x: (c + t) * cellW, y: (r + 1) * cellH });
+              }
+              if ((v0 < level) !== (v3 < level)) {
+                const t = (level - v0) / (v3 - v0);
+                pts.push({ x: c * cellW, y: (r + t) * cellH });
+              }
+
+              if (pts.length === 2) {
+                terrainCacheCtx.moveTo(pts[0].x, pts[0].y);
+                terrainCacheCtx.lineTo(pts[1].x, pts[1].y);
+              }
+            }
+          }
+          terrainCacheCtx.stroke();
+        }
+      }
+
+      // 3. Camada de Reserva Ambiental e Nascente
+      if (state.layers.env) {
+        const sp = TERRAIN_FEATURES.spring;
+        const cx = sp.x * w;
+        const cy = sp.y * h;
+        const rad = sp.radius * Math.min(w, h) * 1.15;
+
+        const grad = terrainCacheCtx.createRadialGradient(cx, cy, rad * 0.1, cx, cy, rad);
+        grad.addColorStop(0, 'rgba(16, 185, 129, 0.35)');
+        grad.addColorStop(1, 'rgba(16, 185, 129, 0.05)');
+
+        terrainCacheCtx.beginPath();
+        terrainCacheCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+        terrainCacheCtx.fillStyle = grad;
+        terrainCacheCtx.fill();
+        terrainCacheCtx.lineWidth = 1.5;
+        terrainCacheCtx.setLineDash([5, 4]);
+        terrainCacheCtx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
+        terrainCacheCtx.stroke();
+        terrainCacheCtx.setLineDash([]);
+
+        // Desenha córrego descendo da nascente
+        terrainCacheCtx.beginPath();
+        terrainCacheCtx.moveTo(cx, cy);
+        terrainCacheCtx.bezierCurveTo(cx - 35, cy + 40, cx - 80, cy + 65, cx - 140, h);
+        terrainCacheCtx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        terrainCacheCtx.lineWidth = 2.5;
+        terrainCacheCtx.stroke();
+
+        terrainCacheCtx.fillStyle = '#6ee7b7';
+        terrainCacheCtx.font = '600 11px Inter, sans-serif';
+        terrainCacheCtx.textAlign = 'center';
+        terrainCacheCtx.fillText('Reserva & Nascente', cx, cy - 6);
+      }
+
+      // 4. Camada de Risco Geotécnico (Solo Instável)
+      if (state.layers.geotech) {
+        const ls = TERRAIN_FEATURES.landslide;
+        const cx = ls.x * w;
+        const cy = ls.y * h;
+        const rad = ls.radius * Math.min(w, h) * 1.15;
+
+        const grad = terrainCacheCtx.createRadialGradient(cx, cy, rad * 0.1, cx, cy, rad);
+        grad.addColorStop(0, 'rgba(244, 63, 94, 0.38)');
+        grad.addColorStop(1, 'rgba(244, 63, 94, 0.06)');
+
+        terrainCacheCtx.beginPath();
+        terrainCacheCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+        terrainCacheCtx.fillStyle = grad;
+        terrainCacheCtx.fill();
+        terrainCacheCtx.lineWidth = 1.5;
+        terrainCacheCtx.setLineDash([4, 4]);
+        terrainCacheCtx.strokeStyle = 'rgba(251, 113, 133, 0.8)';
+        terrainCacheCtx.stroke();
+        terrainCacheCtx.setLineDash([]);
+
+        terrainCacheCtx.fillStyle = '#fda4af';
+        terrainCacheCtx.font = '600 11px Inter, sans-serif';
+        terrainCacheCtx.textAlign = 'center';
+        terrainCacheCtx.fillText('Risco de Deslizamento', cx, cy - 4);
+      }
+
+      // 5. Marcador da Garganta Topográfica (Ponto de passagem natural)
+      const sd = TERRAIN_FEATURES.saddle;
+      const sx = sd.x * w;
+      const sy = sd.y * h;
+      terrainCacheCtx.beginPath();
+      terrainCacheCtx.arc(sx, sy, 14, 0, Math.PI * 2);
+      terrainCacheCtx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+      terrainCacheCtx.lineWidth = 1.2;
+      terrainCacheCtx.setLineDash([3, 3]);
+      terrainCacheCtx.stroke();
+      terrainCacheCtx.setLineDash([]);
+
+      terrainCacheCtx.fillStyle = 'rgba(253, 224, 71, 0.85)';
+      terrainCacheCtx.font = '500 10px Inter, sans-serif';
+      terrainCacheCtx.textAlign = 'center';
+      terrainCacheCtx.fillText('Garganta (Passagem)', sx, sy + 24);
+    }
+
+    function renderMap() {
+      const w = mapCanvas.width;
+      const h = mapCanvas.height;
+      if (w === 0 || h === 0) return;
+
+      mapCtx.clearRect(0, 0, w, h);
+      mapCtx.drawImage(terrainCacheCanvas, 0, 0);
+
+      // Desenha linha guia poligonal tracejada entre os pontos de controle
+      const ctrlPts = [state.startPoint, ...state.waypoints, state.endPoint];
+      mapCtx.beginPath();
+      ctrlPts.forEach((pt, idx) => {
+        if (idx === 0) mapCtx.moveTo(pt.x * w, pt.y * h);
+        else mapCtx.lineTo(pt.x * w, pt.y * h);
+      });
+      mapCtx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      mapCtx.lineWidth = 1;
+      mapCtx.setLineDash([4, 4]);
+      mapCtx.stroke();
+      mapCtx.setLineDash([]);
+
+      // Desenha o traçado da rodovia segmento a segmento com código de cores técnico
+      if (state.routeData && state.routeData.samples.length > 1) {
+        const samples = state.routeData.samples;
+
+        // Sombra / acostamento da pista
+        mapCtx.beginPath();
+        samples.forEach((s, i) => {
+          if (i === 0) mapCtx.moveTo(s.x * w, s.y * h);
+          else mapCtx.lineTo(s.x * w, s.y * h);
+        });
+        mapCtx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+        mapCtx.lineWidth = 7;
+        mapCtx.lineCap = 'round';
+        mapCtx.lineJoin = 'round';
+        mapCtx.stroke();
+
+        // Segmentos coloridos (Encosta, Viaduto, Túnel, Rampa Crítica)
+        for (let i = 1; i < samples.length; i++) {
+          const prev = samples[i - 1];
+          const curr = samples[i];
+
+          mapCtx.beginPath();
+          mapCtx.moveTo(prev.x * w, prev.y * h);
+          mapCtx.lineTo(curr.x * w, curr.y * h);
+
+          if (curr.isCriticalSlope) {
+            mapCtx.strokeStyle = '#f43f5e'; // Vermelho: Rampa acima do greide máximo
+            mapCtx.lineWidth = 4.2;
+            mapCtx.setLineDash([]);
+          } else if (curr.structure === 'tunnel') {
+            mapCtx.strokeStyle = '#c084fc'; // Roxo: Túnel
+            mapCtx.lineWidth = 4;
+            mapCtx.setLineDash([5, 4]);
+          } else if (curr.structure === 'viaduct') {
+            mapCtx.strokeStyle = '#22d3ee'; // Ciano: Viaduto
+            mapCtx.lineWidth = 4.2;
+            mapCtx.setLineDash([]);
+          } else {
+            mapCtx.strokeStyle = '#fbbf24'; // Âmbar: Pista em encosta
+            mapCtx.lineWidth = 3.8;
+            mapCtx.setLineDash([]);
+          }
+          mapCtx.stroke();
+        }
+        mapCtx.setLineDash([]);
+
+        // Desenha o caminhão de teste animado
+        if (state.truckSim) {
+          const idx = Math.min(samples.length - 1, Math.floor(state.truckProgress * (samples.length - 1)));
+          const nextIdx = Math.min(samples.length - 1, idx + 1);
+          const s = samples[idx];
+          const sNext = samples[nextIdx];
+          const angle = Math.atan2((sNext.y - s.y) * h, (sNext.x - s.x) * w);
+
+          mapCtx.save();
+          mapCtx.translate(s.x * w, s.y * h);
+          mapCtx.rotate(angle);
+
+          // Corpo do caminhão
+          mapCtx.fillStyle = s.isCriticalSlope ? '#f43f5e' : '#ffffff';
+          mapCtx.shadowColor = 'rgba(0,0,0,0.6)';
+          mapCtx.shadowBlur = 6;
+          mapCtx.beginPath();
+          mapCtx.roundRect(-9, -4.5, 18, 9, 2.5);
+          mapCtx.fill();
+
+          // Cabine
+          mapCtx.fillStyle = '#0284c7';
+          mapCtx.fillRect(3, -3.8, 5, 7.6);
+          mapCtx.restore();
+        }
+      }
+
+      // Desenha Waypoints intermediários manipuláveis
+      state.waypoints.forEach((wp, idx) => {
+        const px = wp.x * w;
+        const py = wp.y * h;
+        const isSelected = idx === state.selectedWaypointIndex;
+
+        mapCtx.beginPath();
+        mapCtx.arc(px, py, isSelected ? 9 : 7, 0, Math.PI * 2);
+        mapCtx.fillStyle = isSelected ? '#38bdf8' : '#ffffff';
+        mapCtx.fill();
+        mapCtx.lineWidth = 2.5;
+        mapCtx.strokeStyle = '#0f172a';
+        mapCtx.stroke();
+      });
+
+      // Desenha Pontos Obrigatórios (Início no Vale e Fim no Planalto)
+      drawAnchorPin(state.startPoint.x * w, state.startPoint.y * h, 'A: Vale (100m)', '#38bdf8');
+      drawAnchorPin(state.endPoint.x * w, state.endPoint.y * h, 'B: Planalto (700m)', '#10b981');
+    }
+
+    function drawAnchorPin(x, y, label, color) {
+      mapCtx.beginPath();
+      mapCtx.arc(x, y, 9, 0, Math.PI * 2);
+      mapCtx.fillStyle = color;
+      mapCtx.fill();
+      mapCtx.lineWidth = 2.5;
+      mapCtx.strokeStyle = '#0f172a';
+      mapCtx.stroke();
+
+      mapCtx.font = '700 11px Inter, sans-serif';
+      const textWidth = mapCtx.measureText(label).width;
+      const boxX = Math.max(8, Math.min(mapCanvas.width - textWidth - 20, x - textWidth / 2 - 6));
+      const boxY = y > mapCanvas.height * 0.5 ? y - 28 : y + 14;
+
+      mapCtx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      mapCtx.beginPath();
+      mapCtx.roundRect(boxX, boxY, textWidth + 12, 18, 5);
+      mapCtx.fill();
+      mapCtx.strokeStyle = color;
+      mapCtx.lineWidth = 1;
+      mapCtx.stroke();
+
+      mapCtx.fillStyle = '#f8fafc';
+      mapCtx.textAlign = 'left';
+      mapCtx.fillText(label, boxX + 6, boxY + 12.5);
+    }
+
+    // --- 9. RENDERIZAÇÃO DO PERFIL LONGITUDINAL (GREIDE) ---
+    const profileCanvas = document.getElementById('profileCanvas');
+    const profileCtx = profileCanvas.getContext('2d');
+
+    function renderProfile() {
+      const w = profileCanvas.width;
+      const h = profileCanvas.height;
+      if (w === 0 || h === 0 || !state.routeData) return;
+
+      profileCtx.clearRect(0, 0, w, h);
+
+      const samples = state.routeData.samples;
+      const padLeft = 46;
+      const padRight = 18;
+      const padTop = 18;
+      const padBottom = 26;
+      const plotW = w - padLeft - padRight;
+      const plotH = h - padTop - padBottom;
+
+      const minElev = 50;
+      const maxElev = 850;
+      const maxDist = Math.max(1, state.routeData.totalLengthKm);
+
+      const toX = km => padLeft + (km / maxDist) * plotW;
+      const toY = elev => padTop + plotH - ((elev - minElev) / (maxElev - minElev)) * plotH;
+
+      // Grid horizontal de altitudes
+      profileCtx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+      profileCtx.lineWidth = 1;
+      profileCtx.font = '10px JetBrains Mono, monospace';
+      profileCtx.fillStyle = '#64748b';
+      profileCtx.textAlign = 'right';
+
+      for (let e = 100; e <= 800; e += 150) {
+        const y = toY(e);
+        profileCtx.beginPath();
+        profileCtx.moveTo(padLeft, y);
+        profileCtx.lineTo(w - padRight, y);
+        profileCtx.stroke();
+        profileCtx.fillText(`${e}m`, padLeft - 6, y + 3);
+      }
+
+      // Eixo X de distância (km)
+      profileCtx.textAlign = 'center';
+      const stepKm = maxDist > 14 ? 3 : 2;
+      for (let km = 0; km <= maxDist; km += stepKm) {
+        const x = toX(km);
+        profileCtx.fillText(`${km.toFixed(0)}km`, x, h - 8);
+      }
+
+      // Preenchimento do Terreno Natural
+      profileCtx.beginPath();
+      profileCtx.moveTo(toX(0), padTop + plotH);
+      samples.forEach(s => {
+        profileCtx.lineTo(toX(s.dist / 1000), toY(s.groundElev));
+      });
+      profileCtx.lineTo(toX(maxDist), padTop + plotH);
+      profileCtx.closePath();
+      profileCtx.fillStyle = 'rgba(30, 41, 59, 0.85)';
+      profileCtx.fill();
+
+      // Áreas de Corte (Terreno acima da pista) e Aterro (Pista acima do terreno)
+      for (let i = 1; i < samples.length; i++) {
+        const s0 = samples[i - 1];
+        const s1 = samples[i];
+        const x0 = toX(s0.dist / 1000);
+        const x1 = toX(s1.dist / 1000);
+        const yg0 = toY(s0.groundElev);
+        const yg1 = toY(s1.groundElev);
+        const yr0 = toY(s0.roadElev);
+        const yr1 = toY(s1.roadElev);
+
+        profileCtx.beginPath();
+        profileCtx.moveTo(x0, yg0);
+        profileCtx.lineTo(x1, yg1);
+        profileCtx.lineTo(x1, yr1);
+        profileCtx.lineTo(x0, yr0);
+        profileCtx.closePath();
+
+        if (s1.structure === 'tunnel') {
+          profileCtx.fillStyle = 'rgba(192, 132, 252, 0.25)';
+        } else if (s1.structure === 'viaduct') {
+          profileCtx.fillStyle = 'rgba(34, 211, 238, 0.25)';
+          // Pilares do viaduto
+          if (i % 5 === 0) {
+            profileCtx.strokeStyle = 'rgba(34, 211, 238, 0.55)';
+            profileCtx.lineWidth = 1.5;
+            profileCtx.beginPath();
+            profileCtx.moveTo(x1, yr1);
+            profileCtx.lineTo(x1, yg1);
+            profileCtx.stroke();
+          }
+        } else if (s1.groundElev > s1.roadElev) {
+          profileCtx.fillStyle = 'rgba(249, 115, 22, 0.45)'; // Corte (laranja)
+        } else {
+          profileCtx.fillStyle = 'rgba(56, 189, 248, 0.45)'; // Aterro (azul)
+        }
+        profileCtx.fill();
+      }
+
+      // Linha de contorno do Terreno Natural
+      profileCtx.beginPath();
+      samples.forEach((s, i) => {
+        const x = toX(s.dist / 1000);
+        const y = toY(s.groundElev);
+        if (i === 0) profileCtx.moveTo(x, y);
+        else profileCtx.lineTo(x, y);
+      });
+      profileCtx.strokeStyle = '#64748b';
+      profileCtx.lineWidth = 1.5;
+      profileCtx.stroke();
+
+      // Linha do Greide da Rodovia
+      for (let i = 1; i < samples.length; i++) {
+        const s0 = samples[i - 1];
+        const s1 = samples[i];
+        profileCtx.beginPath();
+        profileCtx.moveTo(toX(s0.dist / 1000), toY(s0.roadElev));
+        profileCtx.lineTo(toX(s1.dist / 1000), toY(s1.roadElev));
+
+        if (s1.isCriticalSlope) {
+          profileCtx.strokeStyle = '#f43f5e';
+          profileCtx.lineWidth = 3;
+          profileCtx.setLineDash([]);
+        } else if (s1.structure === 'tunnel') {
+          profileCtx.strokeStyle = '#c084fc';
+          profileCtx.lineWidth = 2.8;
+          profileCtx.setLineDash([4, 3]);
+        } else if (s1.structure === 'viaduct') {
+          profileCtx.strokeStyle = '#22d3ee';
+          profileCtx.lineWidth = 2.8;
+          profileCtx.setLineDash([]);
+        } else {
+          profileCtx.strokeStyle = '#fbbf24';
+          profileCtx.lineWidth = 2.5;
+          profileCtx.setLineDash([]);
+        }
+        profileCtx.stroke();
+      }
+      profileCtx.setLineDash([]);
+    }
+
+    // --- 10. INTERAÇÃO MOUSE E TOUCH NO MAPA ---
+    function getNormalizedCoords(evt) {
+      const rect = mapCanvas.getBoundingClientRect();
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      return {
+        nx: Math.max(0.03, Math.min(0.97, (clientX - rect.left) / rect.width)),
+        ny: Math.max(0.04, Math.min(0.96, (clientY - rect.top) / rect.height)),
+        px: clientX - rect.left,
+        py: clientY - rect.top,
+        rectW: rect.width,
+        rectH: rect.height,
+      };
+    }
+
+    function updateLidarProbe(nx, ny) {
+      const elev = Math.round(getTerrainElevation(nx, ny));
+      const soil = getSoilInfo(nx, ny);
+      document.getElementById('probe-elev').textContent = `${elev} m`;
+      const soilEl = document.getElementById('probe-soil');
+      soilEl.textContent = soil.type;
+      soilEl.className = soil.risk === 'high'
+        ? 'text-rose-400'
+        : soil.risk === 'env'
+          ? 'text-emerald-400'
+          : 'text-sky-300';
+    }
+
+    function handlePointerDown(evt) {
+      const { nx, ny, px, py, rectW, rectH } = getNormalizedCoords(evt);
+      updateLidarProbe(nx, ny);
+
+      // Verifica se clicou próximo a algum waypoint existente (raio generoso para touch)
+      const hitRadiusPx = 22;
+      let hitIdx = -1;
+      state.waypoints.forEach((wp, idx) => {
+        const d = Math.hypot(wp.x * rectW - px, wp.y * rectH - py);
+        if (d <= hitRadiusPx) hitIdx = idx;
+      });
+
+      if (hitIdx !== -1) {
+        state.selectedWaypointIndex = hitIdx;
+        state.draggingWaypointIndex = hitIdx;
+        updateDeleteButtonState();
+        return;
+      }
+
+      // Caso contrário, insere um novo waypoint no segmento poligonal mais próximo
+      const ctrlPts = [state.startPoint, ...state.waypoints, state.endPoint];
+      let bestSegIdx = 0;
+      let bestDist = Infinity;
+
+      for (let i = 0; i < ctrlPts.length - 1; i++) {
+        const a = ctrlPts[i];
+        const b = ctrlPts[i + 1];
+        const d = pointToSegmentDistance(nx, ny, a.x, a.y, b.x, b.y);
+        if (d < bestDist) {
+          bestDist = d;
+          bestSegIdx = i;
+        }
+      }
+
+      state.waypoints.splice(bestSegIdx, 0, { x: nx, y: ny });
+      state.selectedWaypointIndex = bestSegIdx;
+      state.draggingWaypointIndex = bestSegIdx;
+      updateDeleteButtonState();
+      recalculateRoute();
+    }
+
+    function handlePointerMove(evt) {
+      const { nx, ny } = getNormalizedCoords(evt);
+      updateLidarProbe(nx, ny);
+
+      if (state.draggingWaypointIndex !== -1) {
+        if (evt.cancelable) evt.preventDefault();
+        state.waypoints[state.draggingWaypointIndex] = { x: nx, y: ny };
+        recalculateRoute();
+      }
+    }
+
+    function handlePointerUp() {
+      state.draggingWaypointIndex = -1;
+    }
+
+    function pointToSegmentDistance(px, py, x1, y1, x2, y2) {
+      const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+      if (l2 === 0) return Math.hypot(px - x1, py - y1);
+      let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+    }
+
+    mapCanvas.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('mousemove', handlePointerMove);
+    window.addEventListener('mouseup', handlePointerUp);
+
+    mapCanvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+    window.addEventListener('touchmove', handlePointerMove, { passive: false });
+    window.addEventListener('touchend', handlePointerUp);
+
+    // --- 11. REDIMENSIONAMENTO RESPONSIVO & LOOP DE ANIMAÇÃO ---
+    function resizeCanvases() {
+      const mapContainer = document.getElementById('map-container');
+      const profileContainer = document.getElementById('profile-container');
+
+      if (mapContainer) {
+        mapCanvas.width = mapContainer.clientWidth;
+        mapCanvas.height = mapContainer.clientHeight;
+        buildTerrainCache();
+      }
+      if (profileContainer) {
+        profileCanvas.width = profileContainer.clientWidth;
+        profileCanvas.height = profileContainer.clientHeight;
+        renderProfile();
+      }
+    }
+
+    function animationLoop(timestamp) {
+      if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+      const dt = (timestamp - state.lastTimestamp) / 1000;
+      state.lastTimestamp = timestamp;
+
+      if (state.truckSim && state.routeData && state.routeData.samples.length > 1) {
+        const samples = state.routeData.samples;
+        const idx = Math.min(samples.length - 1, Math.floor(state.truckProgress * (samples.length - 1)));
+        const currentSample = samples[idx];
+
+        // Caminhão perde velocidade em rampas muito íngremes
+        const speedFactor = currentSample.isCriticalSlope ? 0.035 : 0.095;
+        state.truckProgress += dt * speedFactor;
+        if (state.truckProgress > 1) state.truckProgress = 0;
+      }
+
+      renderMap();
+      requestAnimationFrame(animationLoop);
+    }
+
+    window.addEventListener('resize', resizeCanvases);
+
+    window.onload = function () {
+      resizeCanvases();
+      setGuideStep(1);
+      loadPreset('classic');
+      requestAnimationFrame(animationLoop);
+    };
+  </script>
+</body>
+</html>

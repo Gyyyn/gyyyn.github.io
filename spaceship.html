@@ -1,0 +1,2219 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>USCSS EREBUS // Deep Space Command Console</title>
+  <!-- Tailwind CSS for responsive layout and utility styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Retro Terminal Phosphor & Industrial Stencil Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-bay: #0b0c0a;
+      --chassis-dark: #141613;
+      --chassis-mid: #1c1f1a;
+      --chassis-light: #272b24;
+      --bevel-hi: #3b4036;
+      --bevel-lo: #080907;
+      --stencil-cream: #d6cfc0;
+      --stencil-dim: #8b8679;
+      --phosphor-green: #4ade80;
+      --phosphor-amber: #fbbf24;
+      --phosphor-red: #f87171;
+      --phosphor-cyan: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-bay);
+      color: var(--stencil-cream);
+      font-family: 'IBM Plex Mono', monospace;
+      /* Industrial steel deck plate texture + subtle rack grid */
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(214, 207, 192, 0.04) 0%, transparent 70%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.012) 0px,
+          rgba(255, 255, 255, 0.012) 1px,
+          transparent 1px,
+          transparent 3px
+        ),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.35) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 3px, 32px 32px;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Share Tech Mono', monospace;
+      letter-spacing: 0.06em;
+    }
+
+    .font-crt {
+      font-family: 'VT323', monospace;
+    }
+
+    /* Heavy Stamped-Steel Console Module */
+    .console-panel {
+      background: linear-gradient(180deg, #1e211c 0%, #151714 100%);
+      border-top: 2px solid var(--bevel-hi);
+      border-left: 2px solid #32362e;
+      border-right: 2px solid var(--bevel-lo);
+      border-bottom: 2px solid #060705;
+      border-radius: 3px;
+      box-shadow:
+        inset 0 0 0 1px rgba(0, 0, 0, 0.65),
+        0 8px 20px rgba(0, 0, 0, 0.85);
+      position: relative;
+    }
+
+    /* Engraved Silkscreen Nameplate Header */
+    .plate-header {
+      background: #10120f;
+      border-top: 1px solid #070806;
+      border-left: 1px solid #070806;
+      border-right: 1px solid #2e332a;
+      border-bottom: 1px solid #2e332a;
+      padding: 4px 8px;
+      border-radius: 2px;
+    }
+
+    /* Corner Slotted Machine Screws */
+    .screw-corners::before,
+    .screw-corners::after {
+      content: '+';
+      position: absolute;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      line-height: 12px;
+      text-align: center;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      color: #121411;
+      background: radial-gradient(circle at 35% 35%, #4a5044, #232620);
+      border: 1px solid #0b0c0a;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12);
+      pointer-events: none;
+      z-index: 5;
+    }
+    .screw-corners::before { top: 6px; left: 6px; transform: rotate(22deg); }
+    .screw-corners::after { top: 6px; right: 6px; transform: rotate(-18deg); }
+
+    /* Recessed Instrument Well */
+    .recessed-well {
+      background: #0c0d0b;
+      border-top: 2px solid #050605;
+      border-left: 2px solid #050605;
+      border-right: 1px solid #2d3229;
+      border-bottom: 1px solid #2d3229;
+      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.9);
+      border-radius: 2px;
+    }
+
+    /* Segmented LED / VFD Bargraph Meters */
+    .led-track {
+      background: #060706;
+      border: 1px solid #2f342b;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.95);
+      padding: 2px;
+      border-radius: 1px;
+      position: relative;
+    }
+    .led-fill {
+      position: relative;
+      border-radius: 0px;
+    }
+    .led-fill::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        transparent 6px,
+        #060706 6px,
+        #060706 8px
+      );
+      pointer-events: none;
+    }
+
+    /* Sunken Curved CRT Monitor Bezel & Glass */
+    .crt-housing {
+      background: linear-gradient(145deg, #131512, #1d201b);
+      border-top: 2px solid #080907;
+      border-left: 2px solid #080907;
+      border-right: 2px solid #353a30;
+      border-bottom: 2px solid #353a30;
+      padding: 8px;
+      border-radius: 4px;
+      box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.95);
+    }
+
+    .crt-screen {
+      background: radial-gradient(ellipse at center, #0c1f13 0%, #050e08 78%, #020503 100%);
+      border: 3px solid #090b09;
+      border-radius: 16px / 12px;
+      box-shadow:
+        inset 0 0 42px rgba(0, 0, 0, 0.98),
+        inset 0 0 14px rgba(74, 222, 128, 0.14),
+        0 0 0 1px #2c3128;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .crt-scanlines {
+      background:
+        linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.42) 50%),
+        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.015), rgba(0, 0, 255, 0.03));
+      background-size: 100% 3px, 6px 100%;
+      pointer-events: none;
+    }
+
+    .phosphor-green {
+      color: #4ade80;
+      text-shadow: 0 0 6px rgba(74, 222, 128, 0.5);
+    }
+    .phosphor-amber {
+      color: #fbbf24;
+      text-shadow: 0 0 6px rgba(251, 191, 36, 0.5);
+    }
+    .phosphor-red {
+      color: #f87171;
+      text-shadow: 0 0 7px rgba(248, 113, 113, 0.6);
+    }
+
+    /* Backlit 1979 Aerospace Pushbutton Keycaps (Nostromo / DSKY style) */
+    .hw-keycap {
+      background: linear-gradient(180deg, #272b23 0%, #191c17 100%);
+      border-top: 2px solid #454b3e;
+      border-left: 2px solid #3a3f34;
+      border-right: 2px solid #090a08;
+      border-bottom: 3px solid #070806;
+      border-radius: 2px;
+      color: #b7b09f;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.75);
+      transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.15s ease;
+    }
+    .hw-keycap:hover:not(:disabled) {
+      background: linear-gradient(180deg, #30352b 0%, #20241d 100%);
+      color: #ede6d6;
+    }
+    .hw-keycap:active:not(:disabled) {
+      transform: translateY(2px);
+      border-bottom-width: 1px;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9);
+    }
+    .hw-keycap-lit-amber {
+      background: linear-gradient(180deg, #57360c 0%, #382106 100%);
+      border-top-color: #d97706;
+      border-left-color: #b45309;
+      color: #fde68a;
+      box-shadow: inset 0 0 12px rgba(245, 158, 11, 0.35), 0 0 10px rgba(245, 158, 11, 0.2);
+    }
+    .hw-keycap-lit-green {
+      background: linear-gradient(180deg, #144226 0%, #0c2917 100%);
+      border-top-color: #22c55e;
+      border-left-color: #16a34a;
+      color: #bbf7d0;
+      box-shadow: inset 0 0 12px rgba(34, 197, 94, 0.35), 0 0 10px rgba(34, 197, 94, 0.2);
+    }
+    .hw-keycap-lit-cyan {
+      background: linear-gradient(180deg, #0f3a4a 0%, #09242e 100%);
+      border-top-color: #06b6d4;
+      border-left-color: #0891b2;
+      color: #bae6fd;
+      box-shadow: inset 0 0 12px rgba(6, 182, 212, 0.35), 0 0 10px rgba(6, 182, 212, 0.2);
+    }
+
+    /* Heavy Industrial Breaker Switch Module */
+    .breaker-card {
+      background: linear-gradient(180deg, #21251f 0%, #161814 100%);
+      border-top: 2px solid #3c4237;
+      border-left: 2px solid #33382e;
+      border-right: 2px solid #090a08;
+      border-bottom: 2px solid #070806;
+      border-radius: 2px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.7);
+      transition: background 0.12s ease;
+      user-select: none;
+    }
+    .breaker-card:hover:not(.breaker-locked) {
+      background: linear-gradient(180deg, #272c25 0%, #1a1d18 100%);
+    }
+    .breaker-card:active:not(.breaker-locked) {
+      transform: translateY(1px);
+    }
+    .breaker-active {
+      border-top-color: #4d6b53;
+      background: linear-gradient(180deg, #1e2820 0%, #141a15 100%);
+    }
+    .breaker-slipstream-active {
+      border-top-color: #387a8c;
+      background: linear-gradient(180deg, #19282e 0%, #111a1e 100%);
+    }
+
+    /* Physical Jewel Pilot Lamp */
+    .pilot-lamp {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #383b36, #141613);
+      border: 1px solid #080907;
+      box-shadow: 0 0 0 1px #42473d, inset 0 1px 2px rgba(0,0,0,0.9);
+      transition: all 0.15s ease;
+    }
+    .breaker-active .pilot-lamp {
+      background: radial-gradient(circle at 35% 35%, #bbf7d0, #22c55e 55%, #14532d 100%);
+      box-shadow: 0 0 0 1px #4b5546, 0 0 10px rgba(34, 197, 94, 0.85);
+    }
+    .breaker-slipstream-active .pilot-lamp {
+      background: radial-gradient(circle at 35% 35%, #e0f2fe, #06b6d4 55%, #164e63 100%);
+      box-shadow: 0 0 0 1px #4b5546, 0 0 12px rgba(6, 182, 212, 0.95);
+    }
+
+    /* Vertical Mechanical Toggle Bat Switch inside Escutcheon Housing */
+    .toggle-housing {
+      width: 34px;
+      height: 44px;
+      background: #0a0b09;
+      border-top: 2px solid #040504;
+      border-left: 2px solid #040504;
+      border-right: 1px solid #3c4237;
+      border-bottom: 1px solid #3c4237;
+      border-radius: 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3px 0;
+      position: relative;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.95);
+    }
+    .toggle-slot {
+      width: 8px;
+      height: 22px;
+      background: #030403;
+      border: 1px solid #262a23;
+      border-radius: 1px;
+      position: relative;
+    }
+    .toggle-bat {
+      position: absolute;
+      left: -5px;
+      width: 16px;
+      height: 12px;
+      border-radius: 2px;
+      background: linear-gradient(180deg, #9ca3af 0%, #4b5563 60%, #1f2937 100%);
+      border-top: 1px solid #e5e7eb;
+      border-bottom: 1px solid #111827;
+      box-shadow: 0 3px 4px rgba(0, 0, 0, 0.9);
+      top: 10px; /* DOWN = OFF */
+      transition: top 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.12s;
+    }
+    .breaker-active .toggle-bat {
+      top: -2px; /* UP = ON */
+      background: linear-gradient(180deg, #d1fae5 0%, #34d399 55%, #065f46 100%);
+      border-top-color: #ffffff;
+    }
+    .breaker-slipstream-active .toggle-bat {
+      top: -2px;
+      background: linear-gradient(180deg, #cffafe 0%, #22d3ee 55%, #155e75 100%);
+      border-top-color: #ffffff;
+    }
+
+    /* Hazard Stripes for Critical Alerts & Danger Controls */
+    .hazard-banner {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(220, 38, 38, 0.25),
+        rgba(220, 38, 38, 0.25) 10px,
+        rgba(20, 10, 10, 0.75) 10px,
+        rgba(20, 10, 10, 0.75) 20px
+      );
+    }
+    .hazard-trim {
+      background: repeating-linear-gradient(
+        -45deg,
+        #d97706 0px,
+        #d97706 6px,
+        #141512 6px,
+        #141512 12px
+      );
+    }
+
+    /* Screen Shake Animation during Anomaly Breach */
+    @keyframes consoleShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-2px, 1px); }
+      40% { transform: translate(2px, -1px); }
+      60% { transform: translate(-1px, -2px); }
+      80% { transform: translate(2px, 2px); }
+    }
+    .shake-active {
+      animation: consoleShake 0.28s infinite;
+    }
+
+    /* Custom Scrollbar for CRT Terminal Logs & Tech Directory */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #060907;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #28382c;
+      border-radius: 0px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b5442;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- MAIN CONSOLE CHASSIS WRAPPER -->
+  <div id="consoleRoot" class="max-w-[1440px] w-full mx-auto p-2 sm:p-3.5 flex flex-col gap-3 flex-grow">
+
+    <!-- TOP MASTER ANNUNCIATOR & IDENTIFICATION PLATE -->
+    <header class="console-panel screw-corners px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 pl-2">
+        <!-- Physical Master Warning Beacon -->
+        <div class="p-1 bg-[#0b0c0a] border border-[#32362e] rounded-full">
+          <div id="statusBeacon" class="w-3.5 h-3.5 rounded-full bg-emerald-500 shadow-[0_0_10px_#10b981] transition-colors duration-300"></div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display text-lg sm:text-xl tracking-widest text-[#e5dec9] uppercase">
+              USCSS EREBUS <span class="text-[#6b675c]">//</span> <span class="text-amber-400">SYS-09 CONSOLE</span>
+            </h1>
+            <span class="hidden md:inline-block text-[10px] px-2 py-0.5 bg-[#0e100d] border border-[#34392f] text-[#9a9484] tracking-widest">
+              MOD.1979-B // OORT-9
+            </span>
+          </div>
+          <p class="text-[10px] tracking-wider text-[#8b8679] uppercase">DIRECTIVE: SYNTHESIZE SLIPSTREAM CORE &amp; MASK EM SIGNATURE</p>
+        </div>
+      </div>
+
+      <!-- Recessed Annunciator Strip -->
+      <div id="globalAlertBar" class="flex-1 min-w-[240px] max-w-xl px-3 py-1.5 recessed-well border border-emerald-700/50 flex items-center justify-between gap-2 transition-all">
+        <div class="flex items-center gap-2 overflow-hidden">
+          <span id="alertIcon" class="phosphor-green text-sm">■</span>
+          <span id="alertText" class="font-display text-xs tracking-wider phosphor-green truncate uppercase">
+            PERIMETER CLEAR — RUNNING EMISSION NOMINAL
+          </span>
+        </div>
+        <span id="missionTimer" class="font-display text-xs px-1.5 py-0.5 bg-black/70 border border-[#2c3128] text-amber-300 shrink-0">T+ 00:00</span>
+      </div>
+
+      <!-- Hardware Auxiliary Keys -->
+      <div class="flex items-center gap-2 pr-2">
+        <button id="btnAudioToggle" type="button" class="hw-keycap px-3 py-1.5 text-[11px] font-bold tracking-wider flex items-center gap-1.5 cursor-pointer uppercase" title="Toggle Synthesized Console Audio">
+          <span id="audioIcon">🔊</span>
+          <span class="hidden sm:inline" id="audioLabel">AUDIO: ON</span>
+        </button>
+        <button id="btnHelp" type="button" class="hw-keycap px-3 py-1.5 text-[11px] font-bold tracking-wider text-amber-300 cursor-pointer uppercase">
+          [?] MANUAL
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN 3-BAY INSTRUMENT RACK -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-grow">
+
+      <!-- LEFT BAY (3 cols): EMISSION GAUGE, LIFE TELEMETRY & FISSION BUS -->
+      <section class="lg:col-span-3 flex flex-col gap-3">
+
+        <!-- RADIO / THERMAL EMISSION ANALYZER -->
+        <div class="console-panel screw-corners p-3.5 pt-5 flex flex-col gap-2.5">
+          <div class="plate-header flex items-center justify-between">
+            <span class="text-[10px] font-bold tracking-widest text-[#c9c3b2] uppercase">EMISSION METER [dB]</span>
+            <span id="visBadge" class="text-[10px] font-bold px-1.5 py-0.2 bg-amber-950/80 text-amber-300 border border-amber-600/60 tracking-wider">
+              DETECTABLE
+            </span>
+          </div>
+
+          <div class="recessed-well p-2.5 flex items-baseline justify-between">
+            <div>
+              <span id="visValue" class="font-crt text-4xl sm:text-5xl leading-none phosphor-amber">77</span>
+              <span class="text-[11px] text-[#8b8679] ml-1 uppercase">dB-EM</span>
+            </div>
+            <div class="text-right text-[10px] text-[#9a9484] leading-tight">
+              <div>HULL BASE: <span id="baseVisValue" class="text-[#e5dec9]">0 dB</span></div>
+              <div>CEILING: <span id="thresholdReadout" class="phosphor-green">---</span></div>
+            </div>
+          </div>
+
+          <!-- Segmented LED Bargraph + Scale Ticks -->
+          <div>
+            <div class="led-track w-full h-4 overflow-hidden">
+              <div id="visBar" class="led-fill h-full bg-gradient-to-r from-emerald-500 via-amber-400 to-red-500 transition-all duration-200" style="width: 62%;"></div>
+              <!-- Threshold Marker -->
+              <div id="visThresholdMarker" class="hidden absolute top-0 bottom-0 w-0.5 bg-white shadow-[0_0_6px_#fff] z-10" style="left: 40%;"></div>
+            </div>
+            <div class="flex justify-between text-[9px] text-[#736e63] font-display mt-1 px-0.5">
+              <span>0</span><span>30</span><span>60</span><span>90</span><span>120</span>
+            </div>
+          </div>
+
+          <p class="text-[10px] text-[#8b8679] leading-relaxed border-t border-[#272b24] pt-2">
+            Cut subsystem breakers to drop emissions below approaching anomaly ceilings.
+          </p>
+        </div>
+
+        <!-- LIFE & HULL TELEMETRY GAUGES -->
+        <div class="console-panel screw-corners p-3.5 pt-5 flex flex-col gap-3">
+          <div class="plate-header flex items-center justify-between">
+            <span class="text-[10px] font-bold tracking-widest text-[#c9c3b2] uppercase">HULL &amp; ATMOSPHERE</span>
+            <span id="vitalsWarningTag" class="hidden text-[10px] font-bold text-red-400 animate-pulse tracking-wider">CRITICAL</span>
+          </div>
+
+          <!-- Hull Integrity -->
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-[#b7b09f] font-semibold tracking-wider">HULL INTEGRITY</span>
+              <span id="hullText" class="font-display font-bold phosphor-green">100 / 100%</span>
+            </div>
+            <div class="led-track w-full h-3.5 overflow-hidden">
+              <div id="hullBar" class="led-fill h-full bg-emerald-500 transition-all duration-200" style="width: 100%;"></div>
+            </div>
+          </div>
+
+          <!-- Oxygen Reserve -->
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-[#b7b09f] font-semibold tracking-wider">O₂ SCRUBBER RES.</span>
+              <div class="flex items-center gap-1.5">
+                <span id="o2Delta" class="text-[10px] text-emerald-400">(+2.4%/s)</span>
+                <span id="o2Text" class="font-display font-bold text-sky-300">100%</span>
+              </div>
+            </div>
+            <div class="led-track w-full h-3.5 overflow-hidden">
+              <div id="o2Bar" class="led-fill h-full bg-sky-400 transition-all duration-200" style="width: 100%;"></div>
+            </div>
+          </div>
+
+          <!-- Cabin Temperature & Research Tape Counter -->
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <div class="recessed-well p-2">
+              <div class="text-[9px] tracking-widest text-[#8b8679]">CABIN TEMP</div>
+              <div id="tempText" class="font-crt text-2xl leading-tight text-[#e5dec9]">21.0°C</div>
+              <div id="tempStatus" class="text-[9px] tracking-wider text-emerald-400">NOMINAL</div>
+            </div>
+            <div class="recessed-well p-2">
+              <div class="text-[9px] tracking-widest text-[#8b8679]">DATA SPOOL</div>
+              <div class="flex items-baseline gap-1">
+                <span id="scienceText" class="font-crt text-2xl leading-tight phosphor-amber">15</span>
+                <span class="text-[10px] text-amber-400/80">RP</span>
+              </div>
+              <div id="scienceRateText" class="text-[9px] tracking-wider text-emerald-400">+3.2 RP/s</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FISSION REACTOR BUS SELECTOR -->
+        <div class="console-panel screw-corners p-3.5 pt-5 flex flex-col gap-2.5">
+          <div class="plate-header flex items-center justify-between">
+            <span class="text-[10px] font-bold tracking-widest text-[#c9c3b2] uppercase">FISSION REACTOR BUS</span>
+            <span id="powerUsageText" class="font-display text-xs font-bold phosphor-green">70 / 85 MW</span>
+          </div>
+
+          <!-- Power Load Segmented Bar -->
+          <div class="led-track w-full h-3.5 overflow-hidden">
+            <div id="powerBar" class="led-fill h-full bg-amber-400 transition-all duration-200" style="width: 82%;"></div>
+          </div>
+
+          <!-- 3-Way Backlit Keycap Selector -->
+          <div class="grid grid-cols-3 gap-1.5" role="group" aria-label="Reactor Output Mode">
+            <button type="button" data-reactor="AUX" class="reactor-btn hw-keycap py-2 px-1 text-center cursor-pointer">
+              <div class="font-display text-xs font-bold tracking-wider">AUX</div>
+              <div class="text-[9px] opacity-80 mt-0.5">35MW|+5dB</div>
+            </button>
+            <button type="button" data-reactor="NOM" class="reactor-btn hw-keycap hw-keycap-lit-amber py-2 px-1 text-center cursor-pointer">
+              <div class="font-display text-xs font-bold tracking-wider">NOMINAL</div>
+              <div class="text-[9px] opacity-90 mt-0.5">85MW|+12dB</div>
+            </button>
+            <button type="button" data-reactor="OVR" class="reactor-btn hw-keycap py-2 px-1 text-center cursor-pointer">
+              <div class="font-display text-xs font-bold tracking-wider">OVERDRV</div>
+              <div class="text-[9px] opacity-80 mt-0.5">145MW|+28dB</div>
+            </button>
+          </div>
+          <p id="reactorHint" class="text-[10px] text-[#8b8679] leading-snug">
+            Overdrive boosts Research &amp; Slipstream speed +40%, radiating heavy EM noise.
+          </p>
+        </div>
+
+      </section>
+
+      <!-- CENTER BAY (5 cols): SUNKEN CRT TERMINAL (OSCILLOSCOPE & R&D DIRECTORY) -->
+      <section class="lg:col-span-5 flex flex-col gap-3">
+        <div class="console-panel screw-corners p-3 sm:p-4 pt-5 flex flex-col gap-3 flex-grow">
+
+          <!-- CRT Channel Selector Keys -->
+          <div class="plate-header flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button id="tabRadar" type="button" class="hw-keycap hw-keycap-lit-green px-3 py-1 text-xs font-display tracking-wider cursor-pointer uppercase">
+                [Q] CRT-SCOPE
+              </button>
+              <button id="tabTech" type="button" class="hw-keycap px-3 py-1 text-xs font-display tracking-wider cursor-pointer flex items-center gap-1.5 uppercase">
+                <span>[E] R&amp;D MATRIX</span>
+                <span id="techAffordBadge" class="hidden px-1.5 py-0.2 bg-amber-400 text-black font-bold text-[10px] leading-none">!</span>
+              </button>
+            </div>
+            <span class="text-[10px] text-[#736e63] hidden sm:inline font-display">P31 PHOSPHOR TUBE</span>
+          </div>
+
+          <!-- VIEW 1: CRT RADAR & ANOMALY OSCILLOSCOPE -->
+          <div id="viewRadar" class="flex flex-col gap-3 flex-grow">
+            <!-- Sunken Curved CRT Oscilloscope -->
+            <div class="crt-housing">
+              <div class="crt-screen w-full h-52 sm:h-60 relative">
+                <canvas id="radarCanvas" class="w-full h-full block"></canvas>
+                <div class="crt-scanlines absolute inset-0"></div>
+
+                <!-- Phosphor Overlay Corner Readouts -->
+                <div class="absolute top-2.5 left-3.5 pointer-events-none flex flex-col gap-0.5">
+                  <span id="scopeStatusLabel" class="font-display text-xs phosphor-green tracking-wider">
+                    SCANNER: ACTIVE LIDAR ONLINE
+                  </span>
+                  <span id="scopeSubLabel" class="text-[10px] text-emerald-400/75 tracking-wider">
+                    MONITORING SUBSPACE HARMONICS...
+                  </span>
+                </div>
+
+                <div id="slipstreamHud" class="hidden absolute bottom-2.5 left-3.5 right-3.5 bg-[#041418]/95 border border-cyan-400/70 p-2">
+                  <div class="flex justify-between font-display text-xs text-cyan-200 mb-1">
+                    <span>SLIPSTREAM EXTRACTION CHARGING</span>
+                    <span id="slipstreamPct">0%</span>
+                  </div>
+                  <div class="led-track w-full h-2.5 overflow-hidden">
+                    <div id="slipstreamBar" class="led-fill h-full bg-cyan-400 transition-all duration-150" style="width: 0%;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Active Anomaly Analysis Readout -->
+            <div id="anomalyCard" class="recessed-well p-3 flex flex-col gap-2">
+              <div class="flex items-center justify-between border-b border-[#232720] pb-1.5">
+                <div class="flex items-center gap-2">
+                  <span id="anomalyDot" class="w-2.5 h-2.5 rounded-full bg-[#4a4f45]"></span>
+                  <span id="anomalyTitle" class="font-display text-sm tracking-wider text-[#c9c3b2] uppercase">
+                    NO ANOMALY IN PROXIMITY
+                  </span>
+                </div>
+                <span id="anomalyTimerBadge" class="font-display text-xs px-2 py-0.5 bg-black border border-[#32362e] text-[#8b8679]">
+                  IDLE
+                </span>
+              </div>
+              <p id="anomalyDesc" class="text-xs text-[#9a9484] leading-relaxed">
+                Deep space is quiet. Keep your Research Lab active to gather data, but watch your Radio Visibility when dimensional rifts appear.
+              </p>
+              <div id="anomalyMetrics" class="hidden grid grid-cols-3 gap-2 pt-1.5 border-t border-[#232720] text-[11px]">
+                <div>
+                  <span class="text-[#736e63] text-[10px] block">MAX SAFE VIS</span>
+                  <span id="anomThresholdVal" class="font-display font-bold phosphor-amber">45 dB</span>
+                </div>
+                <div>
+                  <span class="text-[#736e63] text-[10px] block">YOUR EMISSION</span>
+                  <span id="anomYourVisVal" class="font-display font-bold phosphor-green">30 dB</span>
+                </div>
+                <div>
+                  <span class="text-[#736e63] text-[10px] block">LOCK STATUS</span>
+                  <span id="anomLockVal" class="font-display font-bold phosphor-green">UNDETECTED</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Teleprinter / CRT Event Log -->
+            <div class="recessed-well bg-[#060907] p-2.5 flex-grow flex flex-col min-h-[115px] max-h-[150px]">
+              <div class="text-[10px] font-display tracking-widest text-emerald-500/70 uppercase mb-1 flex justify-between border-b border-emerald-950 pb-1">
+                <span>&gt; TELETYPE BRIDGE LOG</span>
+                <span>REC: ON</span>
+              </div>
+              <div id="eventLog" class="overflow-y-auto space-y-1 text-[11px] pr-1 flex-grow">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+
+          <!-- VIEW 2: CRT R&D ENGINEERING DIRECTORY -->
+          <div id="viewTech" class="hidden flex-col gap-2.5 flex-grow">
+            <div class="crt-housing flex-grow flex flex-col">
+              <div class="crt-screen p-3 flex flex-col gap-2.5 flex-grow relative">
+                <div class="crt-scanlines absolute inset-0"></div>
+                <div class="flex items-center justify-between border-b border-emerald-500/30 pb-2 relative z-10">
+                  <div>
+                    <div class="font-display text-xs phosphor-green tracking-wider">&gt; DIR: /SYS/R_AND_D_MATRIX</div>
+                    <div class="text-[10px] text-emerald-400/75">WARNING: EACH UPGRADE ADDS +5 dB HULL RESONANCE</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-[9px] text-emerald-500/70">BUFFER</div>
+                    <div id="techRpDisplay" class="font-crt text-2xl leading-none phosphor-amber">15 RP</div>
+                  </div>
+                </div>
+
+                <!-- Scrollable Tech Nodes List Grouped by Tier -->
+                <div id="techTreeContainer" class="overflow-y-auto space-y-3 pr-1 max-h-[410px] relative z-10">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- RIGHT BAY (4 cols): INDUSTRIAL BREAKER SWITCHBOARD -->
+      <section class="lg:col-span-4 flex flex-col gap-3">
+        <div class="console-panel screw-corners p-3.5 pt-5 flex flex-col gap-3 flex-grow">
+          <div class="plate-header flex items-center justify-between">
+            <div>
+              <h2 class="text-[10px] font-bold tracking-widest text-[#c9c3b2] uppercase">SUBSYSTEM BREAKER RACK</h2>
+              <p class="text-[9px] text-[#8b8679] uppercase">MANUAL ISOLATION SWITCHGEAR</p>
+            </div>
+            <span class="font-display text-[10px] px-2 py-0.5 bg-black border border-[#32362e] text-amber-400">
+              KEYS [1-6]
+            </span>
+          </div>
+
+          <!-- 6 Mechanical Toggle Breaker Modules -->
+          <div id="breakersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 flex-grow">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Hazard-Trimmed Emergency Master Controls -->
+          <div class="pt-2 border-t border-[#2a2e26] flex flex-col gap-1.5">
+            <div class="hazard-trim h-1.5 w-full opacity-75"></div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnSilentRunning" type="button" class="hw-keycap hw-keycap-lit-cyan py-2.5 px-2 text-xs font-display tracking-wider cursor-pointer flex items-center justify-center gap-1.5 uppercase">
+                <span>[!]</span> GO DARK
+              </button>
+              <button id="btnRestoreNominal" type="button" class="hw-keycap hw-keycap-lit-green py-2.5 px-2 text-xs font-display tracking-wider cursor-pointer flex items-center justify-center gap-1.5 uppercase">
+                <span>[+]</span> RESTORE BUS
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- HARDWARE TERMINAL MODAL: BRIEFING / MANUAL / GAMEOVER / VICTORY -->
+  <div id="modalOverlay" class="fixed inset-0 bg-black/85 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="console-panel screw-corners max-w-lg w-full p-5 sm:p-6 pt-7 flex flex-col gap-4">
+      <div class="plate-header flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span id="modalBadge" class="w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_10px_#10b981]"></span>
+          <h2 id="modalTitle" class="font-display text-base sm:text-lg tracking-widest text-[#e5dec9] uppercase">
+            COMMAND BRIEFING // USCSS EREBUS
+          </h2>
+        </div>
+        <span class="text-[10px] text-[#736e63] font-display">REV 4.10</span>
+      </div>
+
+      <div id="modalBody" class="space-y-3 text-xs sm:text-sm text-[#c9c3b2] leading-relaxed">
+        <p>
+          Vessel stranded in <strong class="phosphor-green">OORT-9 ANOMALY SECTOR</strong>. Accumulate <strong class="phosphor-amber">RESEARCH DATA (RP)</strong> in the R&amp;D Matrix to fabricate the <strong class="text-sky-300">SLIPSTREAM EXTRACTION CORE</strong> and initiate escape jump.
+        </p>
+        <div class="recessed-well p-3 space-y-2 text-xs">
+          <div class="flex items-start gap-2">
+            <span class="phosphor-amber font-bold">[01]</span>
+            <span><strong>EMISSION METER (dB):</strong> Every energized breaker radiates electromagnetic noise. Unlocking tech also raises baseline hull hum.</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="phosphor-red font-bold">[02]</span>
+            <span><strong>SPACE ANOMALIES:</strong> Extradimensional entities patrol this sector. If your <strong>Emission Meter</strong> exceeds an anomaly's ceiling, it will lock on and breach the hull.</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="text-sky-300 font-bold">[03]</span>
+            <span><strong>GO DARK TO SURVIVE:</strong> Trip the breakers on your Research Lab, Active Radar, and even <strong>Life Support</strong> to slip past entities—monitor O₂ and Cabin Temp!</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="modalStatsSummary" class="hidden grid grid-cols-3 gap-2 recessed-well p-3 text-center">
+        <div>
+          <div class="text-[9px] text-[#8b8679] tracking-widest">MISSION TIME</div>
+          <div id="statTime" class="font-crt text-2xl text-[#e5dec9]">00:00</div>
+        </div>
+        <div>
+          <div class="text-[9px] text-[#8b8679] tracking-widest">TECH FABRICATED</div>
+          <div id="statTech" class="font-crt text-2xl phosphor-amber">0 / 9</div>
+        </div>
+        <div>
+          <div class="text-[9px] text-[#8b8679] tracking-widest">ANOMALIES EVADED</div>
+          <div id="statEvaded" class="font-crt text-2xl phosphor-green">0</div>
+        </div>
+      </div>
+
+      <button id="modalActionBtn" type="button" class="hw-keycap hw-keycap-lit-green w-full py-3 font-display text-sm tracking-widest uppercase cursor-pointer">
+        ENGAGE BRIDGE POWER
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * PROCEDURAL WEB AUDIO ENGINE
+     * Synthesizes tactile breaker switches, reactor hum, alarms, and eerie
+     * cosmic anomaly drones without external audio files.
+     * ============================================================================
+     */
+    class ConsoleAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.humOsc = null;
+        this.humGain = null;
+        this.lastWarningTime = 0;
+      }
+
+      init() {
+        if (this.ctx) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+
+          this.humOsc = this.ctx.createOscillator();
+          this.humGain = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+
+          this.humOsc.type = 'sawtooth';
+          this.humOsc.frequency.value = 52;
+          filter.type = 'lowpass';
+          filter.frequency.value = 110;
+
+          this.humGain.gain.value = 0.025;
+          this.humOsc.connect(filter);
+          filter.connect(this.humGain);
+          this.humGain.connect(this.ctx.destination);
+          this.humOsc.start();
+        } catch (e) {
+          console.warn('Web Audio unavailable:', e);
+        }
+      }
+
+      resume() {
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggle() {
+        this.enabled = !this.enabled;
+        if (this.humGain && this.ctx) {
+          this.humGain.gain.setTargetAtTime(this.enabled ? 0.025 : 0, this.ctx.currentTime, 0.1);
+        }
+        return this.enabled;
+      }
+
+      updateReactorHum(mode, isBreaching) {
+        if (!this.ctx || !this.humOsc || !this.humGain) return;
+        if (!this.enabled) {
+          this.humGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.1);
+          return;
+        }
+        const freqMap = { AUX: 42, NOM: 56, OVR: 78 };
+        const gainMap = { AUX: 0.012, NOM: 0.025, OVR: 0.045 };
+        const targetFreq = isBreaching ? 92 : (freqMap[mode] || 56);
+        const targetGain = isBreaching ? 0.06 : (gainMap[mode] || 0.025);
+        this.humOsc.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.25);
+        this.humGain.gain.setTargetAtTime(targetGain, this.ctx.currentTime, 0.25);
+      }
+
+      playSwitch(turnedOn) {
+        if (!this.enabled || !this.ctx) return;
+        this.resume();
+        const now = this.ctx.currentTime;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(turnedOn ? 240 : 160, now);
+        osc.frequency.exponentialRampToValueAtTime(turnedOn ? 520 : 75, now + 0.065);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      }
+
+      playTechUnlock() {
+        if (!this.enabled || !this.ctx) return;
+        this.resume();
+        const now = this.ctx.currentTime;
+        const notes = [440, 554.37, 659.25, 880];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+          gain.gain.setValueAtTime(0.08, now + idx * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.28);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.06);
+          osc.stop(now + idx * 0.06 + 0.3);
+        });
+      }
+
+      playAnomalySwell(isLocking) {
+        if (!this.enabled || !this.ctx) return;
+        this.resume();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = isLocking ? 'sawtooth' : 'sine';
+        osc.frequency.setValueAtTime(isLocking ? 110 : 65, now);
+        osc.frequency.exponentialRampToValueAtTime(isLocking ? 38 : 130, now + 0.8);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(isLocking ? 0.12 : 0.06, now + 0.25);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.9);
+      }
+
+      playAlertBeep() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastWarningTime < 1.8) return;
+        this.lastWarningTime = now;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(780, now);
+        osc.frequency.setValueAtTime(620, now + 0.11);
+
+        gain.gain.setValueAtTime(0.045, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * GAME DATA DEFINITIONS: TECH TREE & ANOMALY ARCHETYPES
+     * ============================================================================
+     */
+    const TECH_TREE_DATA = [
+      // TIER 1
+      {
+        id: 't1_faraday',
+        tier: 1,
+        name: 'Faraday Hull Mesh',
+        cost: 25,
+        req: [],
+        desc: 'Dampens internal wiring leaks. Reduces total Radio Visibility by -10 dB.',
+        badge: '-10 dB VIS'
+      },
+      {
+        id: 't1_scrubbers',
+        tier: 1,
+        name: 'Closed-Loop Scrubbers',
+        cost: 30,
+        req: [],
+        desc: 'Recycles cabin air passively. Oxygen drains 45% slower when Life Support is OFF.',
+        badge: '-45% O₂ DRAIN'
+      },
+      // TIER 2
+      {
+        id: 't2_quantum',
+        tier: 2,
+        name: 'Quantum Co-Processors',
+        cost: 55,
+        req: ['t1_faraday'],
+        desc: 'Accelerates Xeno-Lab telemetry decoding (+55% RP generation speed).',
+        badge: '+55% RESEARCH'
+      },
+      {
+        id: 't2_passive',
+        tier: 2,
+        name: 'Passive Gravimetric Array',
+        cost: 60,
+        req: ['t1_scrubbers'],
+        desc: 'Detects anomaly thresholds & proximity even while Active Radar is powered OFF.',
+        badge: 'BLIND RADAR'
+      },
+      {
+        id: 't2_capacitor',
+        tier: 2,
+        name: 'Subspace Capacitor Bus',
+        cost: 55,
+        req: ['t1_faraday'],
+        desc: 'Expands Reactor capacity by +25 MW across all output modes.',
+        badge: '+25 MW POWER'
+      },
+      // TIER 3
+      {
+        id: 't3_cloak',
+        tier: 3,
+        name: 'Phase-Shift Dampeners',
+        cost: 95,
+        req: ['t2_quantum'],
+        desc: 'Masks high-energy lab emissions (-14 dB visibility) and boosts Cryo-Baffle efficiency.',
+        badge: '-14 dB STEALTH'
+      },
+      {
+        id: 't3_nanohull',
+        tier: 3,
+        name: 'Self-Sealing Nanoweave',
+        cost: 90,
+        req: ['t2_passive'],
+        desc: 'Increases Max Hull to 135% and slowly repairs micro-fractures while Life Support is ON.',
+        badge: '+35 HULL & REGEN'
+      },
+      {
+        id: 't3_cryocore',
+        tier: 3,
+        name: 'Zero-Point Thermal Sink',
+        cost: 95,
+        req: ['t2_capacitor'],
+        desc: 'Stabilizes cabin freezing when Life Support is off and reduces Shield power draw by 10 MW.',
+        badge: 'THERMAL LOCK'
+      },
+      // TIER 4 (WIN CONDITION)
+      {
+        id: 't4_slipstream',
+        tier: 4,
+        name: 'Slipstream Extraction Core',
+        cost: 140,
+        req: ['t3_cloak', 't3_nanohull', 't3_cryocore'],
+        reqAny: true,
+        reqCount: 2,
+        desc: 'Unlocks Breaker [6]: SLIPSTREAM DRIVE. Charge it to 100% to tear open an escape wormhole!',
+        badge: 'ESCAPE OBJECTIVE'
+      }
+    ];
+
+    const ANOMALY_TYPES = [
+      {
+        name: 'SIGNAL MIMIC // CLASS-I',
+        lore: 'Feeds on active radio carriers. Shut down your Research Lab and Radar to vanish.',
+        baseThreshold: 44,
+        scanDuration: 11,
+        damagePerSec: 6.5
+      },
+      {
+        name: 'VOID LEVIATHAN // CLASS-II',
+        lore: 'Massive acoustic-thermal predator. Requires deep blackout—even Life Support draws attention.',
+        baseThreshold: 30,
+        scanDuration: 12,
+        damagePerSec: 9.0
+      },
+      {
+        name: 'PHASE WRAITH // CLASS-III',
+        lore: 'Hyper-sensitive dimensional hunter. Drop Reactor to AUX and go completely dark.',
+        baseThreshold: 20,
+        scanDuration: 13,
+        damagePerSec: 11.5
+      },
+      {
+        name: 'CHRONO-STATIC // OMEGA',
+        lore: 'Violent subspace storm. Only near-zero emissions or heavy Harmonic Shields will save the hull.',
+        baseThreshold: 14,
+        scanDuration: 14,
+        damagePerSec: 14.0
+      }
+    ];
+
+    /**
+     * ============================================================================
+     * MAIN CONSOLE SIMULATION STATE
+     * ============================================================================
+     */
+    const audio = new ConsoleAudio();
+
+    const state = {
+      status: 'BRIEFING', // BRIEFING | PLAYING | VICTORY | GAMEOVER
+      gameOverReason: '',
+      timeElapsed: 0,
+      anomaliesEvaded: 0,
+      activeTab: 'RADAR', // RADAR | TECH
+
+      vitals: {
+        hull: 100,
+        maxHull: 100,
+        o2: 100,
+        temp: 21.0,
+        science: 15
+      },
+
+      reactor: 'NOM', // AUX | NOM | OVR
+
+      systems: {
+        lab: {
+          key: '1',
+          name: 'XENO-RESEARCH LAB',
+          shortDesc: 'Generates +RP for Tech Tree',
+          on: true,
+          power: 35,
+          vis: 30,
+          locked: false
+        },
+        life: {
+          key: '2',
+          name: 'LIFE SUPPORT & O₂',
+          shortDesc: 'Restores O₂ & Cabin Heat',
+          on: true,
+          power: 20,
+          vis: 15,
+          locked: false
+        },
+        sensors: {
+          key: '3',
+          name: 'ACTIVE LIDAR / RADAR',
+          shortDesc: 'Shows Anomaly Threshold & ETA',
+          on: true,
+          power: 15,
+          vis: 20,
+          locked: false
+        },
+        shields: {
+          key: '4',
+          name: 'HARMONIC DEFLECTORS',
+          shortDesc: 'Absorbs 70% Breach Damage',
+          on: false,
+          power: 30,
+          vis: 18,
+          locked: false
+        },
+        cryo: {
+          key: '5',
+          name: 'CRYO-BAFFLE SINK',
+          shortDesc: 'Masks Signature (-14 dB)',
+          on: false,
+          power: 15,
+          vis: -14,
+          locked: false
+        },
+        slipstream: {
+          key: '6',
+          name: 'SLIPSTREAM DRIVE',
+          shortDesc: 'Research Tier-4 Core to Unlock',
+          on: false,
+          power: 55,
+          vis: 55,
+          locked: true,
+          progress: 0
+        }
+      },
+
+      unlockedTech: new Set(),
+      lastTechKey: '',
+      anomaly: null,
+      nextAnomalyCooldown: 10,
+      logs: []
+    };
+
+    /**
+     * ============================================================================
+     * TELEMETRY & CALCULATION HELPERS
+     * ============================================================================
+     */
+    function formatTime(totalSeconds) {
+      const mins = Math.floor(totalSeconds / 60);
+      const secs = Math.floor(totalSeconds % 60);
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function addLog(message, type = 'info') {
+      const timestamp = formatTime(state.timeElapsed);
+      state.logs.unshift({ timestamp, message, type });
+      if (state.logs.length > 35) {
+        state.logs.pop();
+      }
+
+      const logContainer = document.getElementById('eventLog');
+      if (!logContainer) return;
+
+      const colorMap = {
+        info: 'text-slate-300',
+        warn: 'text-amber-400',
+        danger: 'text-red-400 font-semibold',
+        tech: 'text-purple-300',
+        good: 'text-emerald-400'
+      };
+
+      logContainer.innerHTML = state.logs
+        .map(entry => {
+          const cls = colorMap[entry.type] || colorMap.info;
+          return `<div class="${cls} leading-snug"><span class="text-slate-500">[${entry.timestamp}]</span> ${entry.message}</div>`;
+        })
+        .join('');
+    }
+
+    function getReactorCapacity() {
+      const baseMap = { AUX: 35, NOM: 85, OVR: 145 };
+      let cap = baseMap[state.reactor] || 85;
+      if (state.unlockedTech.has('t2_capacitor')) {
+        cap += 25;
+      }
+      return cap;
+    }
+
+    function getSystemPower(sysKey) {
+      const sys = state.systems[sysKey];
+      if (!sys) return 0;
+      if (sysKey === 'shields' && state.unlockedTech.has('t3_cryocore')) {
+        return Math.max(5, sys.power - 10);
+      }
+      return sys.power;
+    }
+
+    function getPowerDraw() {
+      let total = 0;
+      Object.keys(state.systems).forEach(key => {
+        const sys = state.systems[key];
+        if (sys.on && !sys.locked) {
+          total += getSystemPower(key);
+        }
+      });
+      return total;
+    }
+
+    function getBaseHullVisibility() {
+      return state.unlockedTech.size * 5;
+    }
+
+    function calculateRadioVisibility() {
+      const reactorNoiseMap = { AUX: 5, NOM: 12, OVR: 28 };
+      let vis = getBaseHullVisibility() + (reactorNoiseMap[state.reactor] || 12);
+
+      Object.keys(state.systems).forEach(key => {
+        const sys = state.systems[key];
+        if (sys.on && !sys.locked) {
+          vis += sys.vis;
+          if (key === 'cryo' && state.unlockedTech.has('t3_cloak')) {
+            vis -= 6;
+          }
+        }
+      });
+
+      if (state.unlockedTech.has('t1_faraday')) vis -= 10;
+      if (state.unlockedTech.has('t3_cloak')) vis -= 14;
+
+      return Math.max(0, Math.round(vis));
+    }
+
+    function hasTechPrereqs(tech) {
+      if (!tech.req || tech.req.length === 0) return true;
+      if (tech.reqAny) {
+        const metCount = tech.req.filter(id => state.unlockedTech.has(id)).length;
+        return metCount >= (tech.reqCount || 1);
+      }
+      return tech.req.every(id => state.unlockedTech.has(id));
+    }
+
+    function canUnlockTech(tech) {
+      if (state.unlockedTech.has(tech.id)) return false;
+      if (!hasTechPrereqs(tech)) return false;
+      return state.vitals.science >= tech.cost;
+    }
+
+    function unlockTech(techId) {
+      const tech = TECH_TREE_DATA.find(t => t.id === techId);
+      if (!tech || !canUnlockTech(tech)) return;
+
+      state.vitals.science -= tech.cost;
+      state.unlockedTech.add(tech.id);
+
+      if (tech.id === 't3_nanohull') {
+        state.vitals.maxHull = 135;
+        state.vitals.hull = Math.min(135, state.vitals.hull + 35);
+      }
+
+      if (tech.id === 't4_slipstream') {
+        state.systems.slipstream.locked = false;
+        state.systems.slipstream.shortDesc = 'Charge to 100% to Escape!';
+      }
+
+      audio.playTechUnlock();
+      addLog(`RESEARCH COMPLETE: ${tech.name} (+5 dB hull resonance).`, 'tech');
+      state.lastTechKey = '';
+      renderTechTree();
+      renderBreakers();
+      updateUI();
+    }
+
+    /**
+     * ============================================================================
+     * BREAKER SWITCHBOARD & REACTOR CONTROLS
+     * ============================================================================
+     */
+    function toggleSystem(sysKey) {
+      if (state.status !== 'PLAYING') return;
+      const sys = state.systems[sysKey];
+      if (!sys || sys.locked) return;
+
+      if (!sys.on) {
+        const projectedDraw = getPowerDraw() + getSystemPower(sysKey);
+        if (projectedDraw > getReactorCapacity()) {
+          audio.playAlertBeep();
+          addLog(`BREAKER TRIPPED: ${sys.name} exceeds reactor MW capacity!`, 'warn');
+          return;
+        }
+        sys.on = true;
+      } else {
+        sys.on = false;
+      }
+
+      audio.playSwitch(sys.on);
+      addLog(`${sys.name}: ${sys.on ? 'ONLINE' : 'POWERED DOWN'}.`, sys.on ? 'info' : 'warn');
+      renderBreakers();
+      updateUI();
+    }
+
+    function setReactorMode(mode) {
+      if (state.status !== 'PLAYING') return;
+      if (state.reactor === mode) return;
+      state.reactor = mode;
+
+      // Shed non-essential load automatically if reactor capacity drops below draw
+      const shedOrder = ['slipstream', 'shields', 'lab', 'cryo', 'sensors', 'life'];
+      let shedCount = 0;
+      for (const key of shedOrder) {
+        if (getPowerDraw() <= getReactorCapacity()) break;
+        if (state.systems[key].on) {
+          state.systems[key].on = false;
+          shedCount++;
+        }
+      }
+
+      audio.playSwitch(true);
+      if (shedCount > 0) {
+        addLog(`REACTOR ${mode}: Shed ${shedCount} subsystem(s) to prevent overload.`, 'warn');
+      } else {
+        addLog(`REACTOR OUTPUT SET TO ${mode} (${getReactorCapacity()} MW).`, 'info');
+      }
+
+      renderBreakers();
+      updateUI();
+    }
+
+    function engageSilentRunning() {
+      if (state.status !== 'PLAYING') return;
+      state.reactor = 'AUX';
+      Object.keys(state.systems).forEach(key => {
+        state.systems[key].on = false;
+      });
+      // Activate Cryo-Baffle Sink if power allows for maximum stealth
+      if (getSystemPower('cryo') <= getReactorCapacity()) {
+        state.systems.cryo.on = true;
+      }
+      audio.playSwitch(false);
+      addLog('SILENT RUNNING ENGAGED — ALL NON-ESSENTIAL SYSTEMS DARK.', 'good');
+      renderBreakers();
+      updateUI();
+    }
+
+    function restoreNominalCore() {
+      if (state.status !== 'PLAYING') return;
+      if (state.reactor === 'AUX') {
+        state.reactor = 'NOM';
+      }
+      state.systems.slipstream.on = false;
+      state.systems.shields.on = false;
+      state.systems.cryo.on = false;
+      state.systems.life.on = true;
+      state.systems.sensors.on = true;
+      state.systems.lab.on = true;
+
+      audio.playSwitch(true);
+      addLog('CORE SYSTEMS RESTORED — LAB, LIFE SUPPORT & RADAR ONLINE.', 'info');
+      renderBreakers();
+      updateUI();
+    }
+
+    /**
+     * ============================================================================
+     * RENDERERS: MECHANICAL BREAKERS, CRT TECH DIRECTORY, HUD TELEMETRY
+     * ============================================================================
+     */
+    function renderBreakers() {
+      const grid = document.getElementById('breakersGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      Object.keys(state.systems).forEach(key => {
+        const sys = state.systems[key];
+        const pwr = getSystemPower(key);
+        const isSlip = key === 'slipstream';
+
+        let cardCls = 'breaker-card p-2.5 flex items-center justify-between gap-2.5 cursor-pointer ';
+        if (sys.locked) {
+          cardCls += 'breaker-locked opacity-55 cursor-not-allowed';
+        } else if (sys.on) {
+          cardCls += isSlip ? 'breaker-slipstream-active' : 'breaker-active';
+        }
+
+        const visLabel = sys.vis >= 0 ? `+${sys.vis}dB` : `${sys.vis}dB`;
+        const visColor = sys.vis < 0 ? 'text-sky-300' : (sys.vis >= 25 ? 'text-amber-400' : 'text-[#9a9484]');
+
+        const card = document.createElement('div');
+        card.className = cardCls;
+        card.setAttribute('role', 'button');
+        card.setAttribute('tabindex', sys.locked ? '-1' : '0');
+        card.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="pilot-lamp shrink-0" aria-hidden="true"></span>
+              <span class="font-display text-[10px] px-1.5 py-0.2 bg-[#0b0c0a] border border-[#34392f] text-amber-300">
+                ${sys.locked ? 'LCK' : `[${sys.key}]`}
+              </span>
+              <span class="font-display text-xs sm:text-sm tracking-wider ${sys.on ? 'text-[#f3ede0]' : 'text-[#a69f8e]'} truncate">
+                ${sys.name}
+              </span>
+            </div>
+            <p class="text-[10px] text-[#8b8679] mt-0.5 truncate pl-5">${sys.shortDesc}</p>
+            <div class="flex items-center gap-2.5 mt-1 pl-5 text-[10px] font-display">
+              <span class="text-amber-300/90">${pwr}MW</span>
+              <span class="text-[#4a4f45]">|</span>
+              <span class="${visColor}">${visLabel}</span>
+              <span class="text-[#4a4f45]">|</span>
+              <span class="${sys.on ? 'phosphor-green' : 'text-[#6b675c]'}">
+                ${sys.locked ? 'LOCKED' : (sys.on ? 'ON' : 'OFF')}
+              </span>
+            </div>
+          </div>
+          <div class="toggle-housing shrink-0" aria-hidden="true">
+            <span class="text-[7px] font-display text-[#8b8679] leading-none">ON</span>
+            <div class="toggle-slot">
+              <div class="toggle-bat"></div>
+            </div>
+            <span class="text-[7px] font-display text-[#6b675c] leading-none">OFF</span>
+          </div>
+        `;
+
+        if (!sys.locked) {
+          card.addEventListener('click', () => toggleSystem(key));
+          card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              toggleSystem(key);
+            }
+          });
+        }
+
+        grid.appendChild(card);
+      });
+    }
+
+    function renderTechTree() {
+      const container = document.getElementById('techTreeContainer');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const tiers = [1, 2, 3, 4];
+      const tierTitles = {
+        1: '== TIER 01 // PASSIVE CONTAINMENT & AIR ==',
+        2: '== TIER 02 // TELEMETRY & BUS EXPANSION ==',
+        3: '== TIER 03 // QUANTUM STEALTH & NANOWEAVE ==',
+        4: '== TIER 04 // EXTRACTION SINGULARITY =='
+      };
+
+      tiers.forEach(tier => {
+        const nodes = TECH_TREE_DATA.filter(t => t.tier === tier);
+        const section = document.createElement('div');
+        section.className = 'space-y-1.5';
+
+        const heading = document.createElement('div');
+        heading.className = 'font-display text-[11px] tracking-widest text-emerald-400/80 uppercase px-1';
+        heading.textContent = tierTitles[tier];
+        section.appendChild(heading);
+
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 gap-1.5';
+
+        nodes.forEach(tech => {
+          const unlocked = state.unlockedTech.has(tech.id);
+          const prereqMet = hasTechPrereqs(tech);
+          const affordable = canUnlockTech(tech);
+
+          let borderClass = 'border-emerald-500/25 bg-black/55';
+          let btnHtml = '';
+
+          if (unlocked) {
+            borderClass = 'border-emerald-400/60 bg-emerald-950/35';
+            btnHtml = `<span class="px-2 py-1 border border-emerald-400/60 text-emerald-300 font-display text-[11px]">[INSTALLED]</span>`;
+          } else if (!prereqMet) {
+            borderClass = 'border-emerald-900/40 bg-black/40 opacity-55';
+            btnHtml = `<span class="px-2 py-1 border border-emerald-900/50 text-emerald-700 font-display text-[11px]">[LOCKED]</span>`;
+          } else if (affordable) {
+            borderClass = 'border-amber-400/75 bg-amber-950/25';
+            btnHtml = `<button type="button" data-tech-id="${tech.id}" class="tech-buy-btn px-2.5 py-1 bg-amber-500/20 hover:bg-amber-400 hover:text-black border border-amber-400 text-amber-300 font-display text-xs tracking-wider transition cursor-pointer">[EXEC ${tech.cost}RP]</button>`;
+          } else {
+            borderClass = 'border-emerald-500/25 bg-black/60';
+            btnHtml = `<button type="button" disabled class="px-2.5 py-1 border border-emerald-800/60 text-emerald-600/80 font-display text-xs cursor-not-allowed">[${tech.cost} RP]</button>`;
+          }
+
+          const reqLabel = tech.reqAny
+            ? `REQ: ANY ${tech.reqCount} TIER-0${tier - 1} MODULES`
+            : `REQ: TIER-0${tier - 1} MODULE`;
+
+          const card = document.createElement('div');
+          card.className = `border p-2.5 flex items-center justify-between gap-2.5 transition ${borderClass}`;
+          card.innerHTML = `
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-display text-xs sm:text-sm phosphor-green uppercase">${tech.name}</span>
+                <span class="text-[9px] font-display px-1.5 py-0.2 border border-amber-500/40 text-amber-300">
+                  ${tech.badge}
+                </span>
+              </div>
+              <p class="text-[11px] text-emerald-200/75 mt-0.5 leading-snug">${tech.desc}</p>
+              ${!prereqMet ? `<div class="text-[10px] font-display text-amber-400/90 mt-1">&gt; ${reqLabel}</div>` : ''}
+            </div>
+            <div class="shrink-0">${btnHtml}</div>
+          `;
+
+          grid.appendChild(card);
+        });
+
+        section.appendChild(grid);
+        container.appendChild(section);
+      });
+    }
+
+    function updateUI() {
+      const vis = calculateRadioVisibility();
+      const baseVis = getBaseHullVisibility();
+      const powerDraw = getPowerDraw();
+      const powerCap = getReactorCapacity();
+      const hasScannerInfo = state.systems.sensors.on || state.unlockedTech.has('t2_passive');
+
+      // Mission timer
+      document.getElementById('missionTimer').textContent = `T+ ${formatTime(state.timeElapsed)}`;
+
+      // Radio Visibility Telemetry
+      const visValueEl = document.getElementById('visValue');
+      const visBadgeEl = document.getElementById('visBadge');
+      const visBarEl = document.getElementById('visBar');
+      const thresholdReadoutEl = document.getElementById('thresholdReadout');
+      const thresholdMarkerEl = document.getElementById('visThresholdMarker');
+
+      visValueEl.textContent = vis;
+      document.getElementById('baseVisValue').textContent = `${baseVis} dB`;
+      visBarEl.style.width = `${Math.min(100, (vis / 120) * 100)}%`;
+
+      if (vis <= 18) {
+        visValueEl.className = 'font-crt text-4xl sm:text-5xl leading-none phosphor-green';
+        visBadgeEl.textContent = 'GHOST STEALTH';
+        visBadgeEl.className = 'text-[10px] font-bold px-1.5 py-0.2 bg-emerald-950/80 text-emerald-300 border border-emerald-600/60 tracking-wider';
+      } else if (vis <= 45) {
+        visValueEl.className = 'font-crt text-4xl sm:text-5xl leading-none phosphor-amber';
+        visBadgeEl.textContent = 'DETECTABLE';
+        visBadgeEl.className = 'text-[10px] font-bold px-1.5 py-0.2 bg-amber-950/80 text-amber-300 border border-amber-600/60 tracking-wider';
+      } else {
+        visValueEl.className = 'font-crt text-4xl sm:text-5xl leading-none phosphor-red';
+        visBadgeEl.textContent = 'BEACON LOUD';
+        visBadgeEl.className = 'text-[10px] font-bold px-1.5 py-0.2 bg-red-950/80 text-red-300 border border-red-600/60 tracking-wider';
+      }
+
+      if (state.anomaly && hasScannerInfo) {
+        thresholdReadoutEl.textContent = `${state.anomaly.threshold} dB`;
+        thresholdMarkerEl.classList.remove('hidden');
+        thresholdMarkerEl.style.left = `${Math.min(98, (state.anomaly.threshold / 120) * 100)}%`;
+      } else if (state.anomaly && !hasScannerInfo) {
+        thresholdReadoutEl.textContent = 'BLIND';
+        thresholdMarkerEl.classList.add('hidden');
+      } else {
+        thresholdReadoutEl.textContent = '---';
+        thresholdMarkerEl.classList.add('hidden');
+      }
+
+      // Vitals: Hull, O2, Temp, Science
+      const hullPct = Math.max(0, (state.vitals.hull / state.vitals.maxHull) * 100);
+      const hullTextEl = document.getElementById('hullText');
+      const hullBarEl = document.getElementById('hullBar');
+      hullTextEl.textContent = `${Math.ceil(state.vitals.hull)} / ${state.vitals.maxHull}%`;
+      hullBarEl.style.width = `${hullPct}%`;
+      hullBarEl.className = `led-fill h-full transition-all duration-200 ${hullPct > 50 ? 'bg-emerald-500' : (hullPct > 25 ? 'bg-amber-500' : 'bg-red-500')}`;
+      hullTextEl.className = `font-display font-bold ${hullPct > 50 ? 'phosphor-green' : (hullPct > 25 ? 'phosphor-amber' : 'phosphor-red')}`;
+
+      const o2Pct = Math.max(0, state.vitals.o2);
+      const o2DeltaEl = document.getElementById('o2Delta');
+      if (state.systems.life.on) {
+        o2DeltaEl.textContent = '(+2.4%/s)';
+        o2DeltaEl.className = 'text-[10px] text-emerald-400';
+      } else {
+        const drain = state.unlockedTech.has('t1_scrubbers') ? '1.2' : '2.1';
+        o2DeltaEl.textContent = `(-${drain}%/s)`;
+        o2DeltaEl.className = 'text-[10px] text-red-400';
+      }
+      document.getElementById('o2Text').textContent = `${Math.ceil(o2Pct)}%`;
+      const o2BarEl = document.getElementById('o2Bar');
+      o2BarEl.style.width = `${o2Pct}%`;
+      o2BarEl.className = `led-fill h-full transition-all duration-200 ${o2Pct > 35 ? 'bg-sky-400' : 'bg-red-500'}`;
+
+      const tempEl = document.getElementById('tempText');
+      const tempStatusEl = document.getElementById('tempStatus');
+      tempEl.textContent = `${state.vitals.temp.toFixed(1)}°C`;
+      if (state.vitals.temp <= 2) {
+        tempEl.className = 'font-crt text-2xl leading-tight phosphor-red';
+        tempStatusEl.textContent = 'HYPOTHERMIA';
+        tempStatusEl.className = 'text-[9px] tracking-wider text-red-400 font-bold';
+      } else if (state.vitals.temp < 14) {
+        tempEl.className = 'font-crt text-2xl leading-tight text-sky-300';
+        tempStatusEl.textContent = 'CHILLING';
+        tempStatusEl.className = 'text-[9px] tracking-wider text-sky-400';
+      } else {
+        tempEl.className = 'font-crt text-2xl leading-tight text-[#e5dec9]';
+        tempStatusEl.textContent = 'NOMINAL';
+        tempStatusEl.className = 'text-[9px] tracking-wider text-emerald-400';
+      }
+
+      const vitalsWarn = document.getElementById('vitalsWarningTag');
+      if (hullPct <= 30 || o2Pct <= 25 || state.vitals.temp <= 2) {
+        vitalsWarn.classList.remove('hidden');
+      } else {
+        vitalsWarn.classList.add('hidden');
+      }
+
+      // Science / RP
+      const rpFloor = Math.floor(state.vitals.science);
+      document.getElementById('scienceText').textContent = rpFloor;
+      document.getElementById('techRpDisplay').textContent = `${rpFloor} RP`;
+
+      const scienceRateEl = document.getElementById('scienceRateText');
+      if (state.systems.lab.on) {
+        let rate = 3.2;
+        if (state.unlockedTech.has('t2_quantum')) rate *= 1.55;
+        if (state.reactor === 'OVR') rate *= 1.4;
+        if (state.reactor === 'AUX') rate *= 0.75;
+        scienceRateEl.textContent = `+${rate.toFixed(1)} RP/s`;
+        scienceRateEl.className = 'text-[9px] tracking-wider text-emerald-400';
+      } else {
+        scienceRateEl.textContent = 'LAB OFFLINE';
+        scienceRateEl.className = 'text-[9px] tracking-wider text-[#6b675c]';
+      }
+
+      // Tech affordability badge & conditional Tech Tree DOM refresh
+      const anyAffordable = TECH_TREE_DATA.some(t => canUnlockTech(t));
+      const techBadge = document.getElementById('techAffordBadge');
+      if (anyAffordable) techBadge.classList.remove('hidden');
+      else techBadge.classList.add('hidden');
+
+      const currentTechKey = `${Array.from(state.unlockedTech).join(',')}|${TECH_TREE_DATA.map(t => (canUnlockTech(t) ? '1' : '0')).join('')}`;
+      if (state.activeTab === 'TECH' && currentTechKey !== state.lastTechKey) {
+        state.lastTechKey = currentTechKey;
+        renderTechTree();
+      }
+
+      // Reactor & Power Bus
+      document.getElementById('powerUsageText').textContent = `${powerDraw} / ${powerCap} MW`;
+      const powerBarEl = document.getElementById('powerBar');
+      const loadPct = Math.min(100, (powerDraw / powerCap) * 100);
+      powerBarEl.style.width = `${loadPct}%`;
+      powerBarEl.className = `led-fill h-full transition-all duration-200 ${loadPct > 90 ? 'bg-red-500' : 'bg-amber-400'}`;
+
+      document.querySelectorAll('.reactor-btn').forEach(btn => {
+        const mode = btn.getAttribute('data-reactor');
+        const active = mode === state.reactor;
+        btn.className = active
+          ? 'reactor-btn hw-keycap hw-keycap-lit-amber py-2 px-1 text-center cursor-pointer'
+          : 'reactor-btn hw-keycap py-2 px-1 text-center cursor-pointer';
+      });
+
+      // Slipstream HUD
+      const slipHud = document.getElementById('slipstreamHud');
+      if (state.systems.slipstream.on && !state.systems.slipstream.locked) {
+        slipHud.classList.remove('hidden');
+        const pct = Math.floor(state.systems.slipstream.progress);
+        document.getElementById('slipstreamPct').textContent = `${pct}%`;
+        document.getElementById('slipstreamBar').style.width = `${pct}%`;
+      } else {
+        slipHud.classList.add('hidden');
+      }
+
+      // Scope Labels
+      const scopeStatus = document.getElementById('scopeStatusLabel');
+      const scopeSub = document.getElementById('scopeSubLabel');
+      if (state.systems.sensors.on) {
+        scopeStatus.textContent = 'SCANNER: ACTIVE LIDAR ONLINE';
+        scopeStatus.className = 'font-display text-xs phosphor-green tracking-wider';
+        scopeSub.textContent = 'FULL TELEMETRY & THRESHOLD LOCK';
+      } else if (state.unlockedTech.has('t2_passive')) {
+        scopeStatus.textContent = 'SCANNER: PASSIVE GRAVIMETRIC';
+        scopeStatus.className = 'font-display text-xs text-sky-300 tracking-wider';
+        scopeSub.textContent = 'ZERO-EMISSION GRAVITY SENSING';
+      } else {
+        scopeStatus.textContent = 'SCANNER: OFFLINE (BLIND MODE)';
+        scopeStatus.className = 'font-display text-xs phosphor-amber tracking-wider';
+        scopeSub.textContent = 'THRESHOLD DATA UNAVAILABLE';
+      }
+
+      // Global Alert Bar & Anomaly Card
+      const alertBar = document.getElementById('globalAlertBar');
+      const alertIcon = document.getElementById('alertIcon');
+      const alertText = document.getElementById('alertText');
+      const beacon = document.getElementById('statusBeacon');
+      const consoleRoot = document.getElementById('consoleRoot');
+
+      const anomDot = document.getElementById('anomalyDot');
+      const anomTitle = document.getElementById('anomalyTitle');
+      const anomTimer = document.getElementById('anomalyTimerBadge');
+      const anomDesc = document.getElementById('anomalyDesc');
+      const anomMetrics = document.getElementById('anomalyMetrics');
+
+      if (!state.anomaly) {
+        consoleRoot.classList.remove('shake-active');
+        beacon.className = 'w-3.5 h-3.5 rounded-full bg-emerald-500 shadow-[0_0_10px_#10b981] transition-colors duration-300';
+        alertBar.className = 'flex-1 min-w-[240px] max-w-xl px-3 py-1.5 recessed-well border border-emerald-700/50 flex items-center justify-between gap-2 transition-all';
+        alertIcon.textContent = '■';
+        alertIcon.className = 'phosphor-green text-sm';
+        alertText.textContent = 'PERIMETER CLEAR — RUNNING EMISSION NOMINAL';
+        alertText.className = 'font-display text-xs tracking-wider phosphor-green truncate uppercase';
+
+        anomDot.className = 'w-2.5 h-2.5 rounded-full bg-[#4a4f45]';
+        anomTitle.textContent = 'NO ANOMALY IN PROXIMITY';
+        anomTitle.className = 'font-display text-sm tracking-wider text-[#c9c3b2] uppercase';
+        anomTimer.textContent = 'IDLE';
+        anomTimer.className = 'font-display text-xs px-2 py-0.5 bg-black border border-[#32362e] text-[#8b8679]';
+        anomDesc.textContent = 'Deep space is quiet. Keep your Research Lab active to gather data, but watch your Radio Visibility when dimensional rifts appear.';
+        anomMetrics.classList.add('hidden');
+      } else {
+        const isBreaching = state.anomaly.breaching;
+        const isDetected = state.anomaly.detected;
+
+        if (isBreaching) {
+          consoleRoot.classList.add('shake-active');
+          beacon.className = 'w-3.5 h-3.5 rounded-full bg-red-500 shadow-[0_0_14px_#ef4444] animate-ping';
+          alertBar.className = 'flex-1 min-w-[240px] max-w-xl px-3 py-1.5 recessed-well border border-red-500 hazard-banner flex items-center justify-between gap-2';
+          alertIcon.textContent = '▲';
+          alertIcon.className = 'phosphor-red text-sm';
+          alertText.textContent = `HULL BREACH IN PROGRESS — DROP EMISSION BELOW ${hasScannerInfo ? state.anomaly.threshold + ' dB' : 'CEILING'}!`;
+          alertText.className = 'font-display text-xs tracking-wider phosphor-red truncate uppercase';
+        } else if (isDetected) {
+          consoleRoot.classList.remove('shake-active');
+          beacon.className = 'w-3.5 h-3.5 rounded-full bg-amber-500 shadow-[0_0_12px_#f59e0b]';
+          alertBar.className = 'flex-1 min-w-[240px] max-w-xl px-3 py-1.5 recessed-well border border-amber-500/80 flex items-center justify-between gap-2';
+          alertIcon.textContent = '▲';
+          alertIcon.className = 'phosphor-amber text-sm';
+          alertText.textContent = `ANOMALY LOCKING ON CARRIER (${Math.floor(state.anomaly.lockProgress)}%) — CUT BREAKERS!`;
+          alertText.className = 'font-display text-xs tracking-wider phosphor-amber truncate uppercase';
+        } else {
+          consoleRoot.classList.remove('shake-active');
+          beacon.className = 'w-3.5 h-3.5 rounded-full bg-sky-400 shadow-[0_0_12px_#38bdf8]';
+          alertBar.className = 'flex-1 min-w-[240px] max-w-xl px-3 py-1.5 recessed-well border border-sky-500/60 flex items-center justify-between gap-2';
+          alertIcon.textContent = '◆';
+          alertIcon.className = 'text-sky-300 text-sm';
+          alertText.textContent = `ANOMALY PASSING OVERHEAD — SIGNATURE MASKED`;
+          alertText.className = 'font-display text-xs tracking-wider text-sky-300 truncate uppercase';
+        }
+
+        anomDot.className = `w-2.5 h-2.5 rounded-full ${isBreaching ? 'bg-red-500 animate-ping' : (isDetected ? 'bg-amber-400 animate-pulse' : 'bg-sky-400')}`;
+        anomTitle.textContent = state.anomaly.name;
+        anomTitle.className = `font-display text-sm tracking-wider uppercase ${isBreaching ? 'phosphor-red' : (isDetected ? 'phosphor-amber' : 'text-sky-300')}`;
+        anomTimer.textContent = `${state.anomaly.timer.toFixed(1)}s`;
+        anomTimer.className = 'font-display text-xs px-2 py-0.5 bg-black border border-[#4a4f45] text-[#e5dec9]';
+        anomDesc.textContent = state.anomaly.lore;
+
+        anomMetrics.classList.remove('hidden');
+        document.getElementById('anomThresholdVal').textContent = hasScannerInfo ? `${state.anomaly.threshold} dB` : '??? dB';
+        const yourVisEl = document.getElementById('anomYourVisVal');
+        yourVisEl.textContent = `${vis} dB`;
+        yourVisEl.className = `font-display font-bold ${isDetected ? 'phosphor-red' : 'phosphor-green'}`;
+
+        const lockEl = document.getElementById('anomLockVal');
+        if (isBreaching) {
+          lockEl.textContent = 'BREACHING!';
+          lockEl.className = 'font-display font-bold phosphor-red';
+        } else if (isDetected) {
+          lockEl.textContent = `LOCKING ${Math.floor(state.anomaly.lockProgress)}%`;
+          lockEl.className = 'font-display font-bold phosphor-amber';
+        } else {
+          lockEl.textContent = 'EVADING';
+          lockEl.className = 'font-display font-bold phosphor-green';
+        }
+      }
+
+      audio.updateReactorHum(state.reactor, Boolean(state.anomaly && state.anomaly.breaching));
+    }
+
+    /**
+     * ============================================================================
+     * CRT RADAR & ELECTROMAGNETIC OSCILLOSCOPE RENDERER
+     * ============================================================================
+     */
+    const radarCanvas = document.getElementById('radarCanvas');
+    const radarCtx = radarCanvas ? radarCanvas.getContext('2d') : null;
+
+    function resizeRadarCanvas() {
+      if (!radarCanvas) return;
+      const rect = radarCanvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      radarCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      radarCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      if (radarCtx) {
+        radarCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    }
+
+    function drawRadarCanvas(timestamp) {
+      if (!radarCanvas || !radarCtx) return;
+      const rect = radarCanvas.parentElement.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      if (w <= 0 || h <= 0) return;
+
+      radarCtx.clearRect(0, 0, w, h);
+
+      // Subtle phosphor grid
+      radarCtx.strokeStyle = 'rgba(16, 185, 129, 0.11)';
+      radarCtx.lineWidth = 1;
+      const step = 28;
+      for (let x = 0; x < w; x += step) {
+        radarCtx.beginPath();
+        radarCtx.moveTo(x, 0);
+        radarCtx.lineTo(x, h);
+        radarCtx.stroke();
+      }
+      for (let y = 0; y < h; y += step) {
+        radarCtx.beginPath();
+        radarCtx.moveTo(0, y);
+        radarCtx.lineTo(w, y);
+        radarCtx.stroke();
+      }
+
+      const vis = calculateRadioVisibility();
+      const hasScannerInfo = state.systems.sensors.on || state.unlockedTech.has('t2_passive');
+
+      // Draw Threshold Ceiling Line if Anomaly is active & scanner knows threshold
+      if (state.anomaly && hasScannerInfo) {
+        const normThresh = Math.min(1, state.anomaly.threshold / 100);
+        const threshY = h * 0.85 - normThresh * (h * 0.62);
+
+        radarCtx.save();
+        radarCtx.strokeStyle = state.anomaly.detected ? 'rgba(239, 68, 68, 0.85)' : 'rgba(245, 158, 11, 0.75)';
+        radarCtx.setLineDash([6, 5]);
+        radarCtx.lineWidth = 1.5;
+        radarCtx.beginPath();
+        radarCtx.moveTo(0, threshY);
+        radarCtx.lineTo(w, threshY);
+        radarCtx.stroke();
+
+        radarCtx.fillStyle = state.anomaly.detected ? '#fca5a5' : '#fcd34d';
+        radarCtx.font = '600 10px "Share Tech Mono", monospace';
+        radarCtx.fillText(`ANOMALY DETECTION CEILING (${state.anomaly.threshold} dB)`, 12, Math.max(46, threshY - 6));
+        radarCtx.restore();
+      }
+
+      // Draw Ship Electromagnetic Waveform
+      const midY = h * 0.56;
+      const amp = Math.min(h * 0.34, 4 + vis * 0.72);
+      const t = timestamp * 0.004;
+
+      radarCtx.save();
+      radarCtx.beginPath();
+      radarCtx.lineWidth = 2;
+      radarCtx.strokeStyle = (state.anomaly && state.anomaly.breaching)
+        ? '#ef4444'
+        : (vis > 45 ? '#f59e0b' : '#10b981');
+
+      for (let x = 0; x <= w; x += 3) {
+        const nx = x / w;
+        const envelope = Math.sin(nx * Math.PI);
+        const carrier = Math.sin(nx * 18 + t * 2.2) * 0.55 + Math.sin(nx * 41 - t * 3.7) * 0.3;
+        const jitter = (Math.sin(nx * 97 + t * 9.1) * 0.15) * (vis / 60);
+        const y = midY + (carrier + jitter) * amp * envelope;
+        if (x === 0) radarCtx.moveTo(x, y);
+        else radarCtx.lineTo(x, y);
+      }
+      radarCtx.stroke();
+      radarCtx.restore();
+
+      // Draw Anomaly Spectral Interference Signature if present
+      if (state.anomaly) {
+        const pulse = 0.5 + 0.5 * Math.sin(timestamp * 0.008);
+        const cx = w * 0.78;
+        const cy = h * 0.34;
+        const radius = 16 + pulse * 14;
+
+        radarCtx.save();
+        radarCtx.strokeStyle = state.anomaly.detected
+          ? `rgba(239, 68, 68, ${0.45 + pulse * 0.45})`
+          : `rgba(6, 182, 212, ${0.35 + pulse * 0.35})`;
+        radarCtx.lineWidth = 1.75;
+        radarCtx.beginPath();
+        radarCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+        radarCtx.stroke();
+
+        radarCtx.beginPath();
+        radarCtx.arc(cx, cy, radius * 0.45, 0, Math.PI * 2);
+        radarCtx.stroke();
+        radarCtx.restore();
+      }
+    }
+
+    /**
+     * ============================================================================
+     * SIMULATION TICK & MODAL MANAGEMENT
+     * ============================================================================
+     */
+    function spawnAnomaly() {
+      const maxIdx = Math.min(
+        ANOMALY_TYPES.length - 1,
+        Math.floor(state.unlockedTech.size / 2.2)
+      );
+      const idx = Math.floor(Math.random() * (maxIdx + 1));
+      const proto = ANOMALY_TYPES[idx];
+      const scaledThreshold = Math.max(10, proto.baseThreshold - Math.floor(state.unlockedTech.size * 0.8));
+
+      state.anomaly = {
+        name: proto.name,
+        lore: proto.lore,
+        threshold: scaledThreshold,
+        timer: proto.scanDuration,
+        damagePerSec: proto.damagePerSec,
+        detected: false,
+        lockProgress: 0,
+        breaching: false
+      };
+
+      audio.playAnomalySwell(false);
+      addLog(`PROXIMITY ALERT: ${proto.name} entering sensor perimeter!`, 'danger');
+    }
+
+    function endGame(victory, reasonText) {
+      state.status = victory ? 'VICTORY' : 'GAMEOVER';
+      state.gameOverReason = reasonText;
+      document.getElementById('consoleRoot').classList.remove('shake-active');
+
+      const overlay = document.getElementById('modalOverlay');
+      const badge = document.getElementById('modalBadge');
+      const title = document.getElementById('modalTitle');
+      const body = document.getElementById('modalBody');
+      const statsBox = document.getElementById('modalStatsSummary');
+      const btn = document.getElementById('modalActionBtn');
+
+      overlay.classList.remove('hidden');
+      statsBox.classList.remove('hidden');
+
+      document.getElementById('statTime').textContent = formatTime(state.timeElapsed);
+      document.getElementById('statTech').textContent = `${state.unlockedTech.size} / ${TECH_TREE_DATA.length}`;
+      document.getElementById('statEvaded').textContent = state.anomaliesEvaded;
+
+      if (victory) {
+        badge.className = 'w-3 h-3 rounded-full bg-sky-400 shadow-[0_0_12px_#38bdf8]';
+        title.textContent = 'SLIPSTREAM JUMP SUCCESSFUL';
+        body.innerHTML = `<p class="text-sky-300">${reasonText}</p><p class="text-xs text-[#8b8679]">All telemetry tapes and Xeno-Research archives survived the extraction jump.</p>`;
+        btn.textContent = 'LAUNCH NEW EXPEDITION';
+        btn.className = 'hw-keycap hw-keycap-lit-cyan w-full py-3 font-display text-sm tracking-widest uppercase cursor-pointer';
+      } else {
+        badge.className = 'w-3 h-3 rounded-full bg-red-500 shadow-[0_0_12px_#ef4444]';
+        title.textContent = 'SIGNAL LOST // VESSEL COMPROMISED';
+        body.innerHTML = `<p class="phosphor-red">${reasonText}</p><p class="text-xs text-[#8b8679]">ADVISORY: Trip the breakers on your Research Lab and Life Support when anomalies arrive so your Emission Meter drops below their ceiling.</p>`;
+        btn.textContent = 'REBOOT BRIDGE CONSOLE';
+        btn.className = 'hw-keycap hw-keycap-lit-amber w-full py-3 font-display text-sm tracking-widest uppercase cursor-pointer';
+      }
+    }
+
+    function resetGame() {
+      state.status = 'PLAYING';
+      state.gameOverReason = '';
+      state.timeElapsed = 0;
+      state.anomaliesEvaded = 0;
+
+      state.vitals.hull = 100;
+      state.vitals.maxHull = 100;
+      state.vitals.o2 = 100;
+      state.vitals.temp = 21.0;
+      state.vitals.science = 15;
+
+      state.reactor = 'NOM';
+
+      state.systems.lab.on = true;
+      state.systems.life.on = true;
+      state.systems.sensors.on = true;
+      state.systems.shields.on = false;
+      state.systems.cryo.on = false;
+      state.systems.slipstream.on = false;
+      state.systems.slipstream.locked = true;
+      state.systems.slipstream.progress = 0;
+      state.systems.slipstream.shortDesc = 'Research Tier-4 Core to Unlock';
+
+      state.unlockedTech.clear();
+      state.lastTechKey = '';
+      state.anomaly = null;
+      state.nextAnomalyCooldown = 11;
+      state.logs = [];
+
+      addLog('BRIDGE SYSTEMS ONLINE — REACTOR AT NOMINAL.', 'good');
+      addLog('XENO-LAB GATHERING RESEARCH DATA (RP).', 'info');
+
+      switchCrtTab('RADAR');
+      renderBreakers();
+      renderTechTree();
+      updateUI();
+    }
+
+    function stepSimulation(dt) {
+      if (state.status !== 'PLAYING') return;
+
+      state.timeElapsed += dt;
+      const vis = calculateRadioVisibility();
+
+      // Life Support, Oxygen & Cabin Temperature
+      if (state.systems.life.on) {
+        state.vitals.o2 = Math.min(100, state.vitals.o2 + 2.4 * dt);
+        state.vitals.temp += (21.0 - state.vitals.temp) * Math.min(1, dt * 1.5);
+        if (state.unlockedTech.has('t3_nanohull')) {
+          state.vitals.hull = Math.min(state.vitals.maxHull, state.vitals.hull + 0.65 * dt);
+        }
+      } else {
+        const o2Drain = state.unlockedTech.has('t1_scrubbers') ? 1.15 : 2.1;
+        state.vitals.o2 = Math.max(0, state.vitals.o2 - o2Drain * dt);
+
+        const minTemp = state.unlockedTech.has('t3_cryocore') ? 12.0 : -8.0;
+        const tempDrop = state.unlockedTech.has('t3_cryocore') ? 0.45 : 1.15;
+        state.vitals.temp = Math.max(minTemp, state.vitals.temp - tempDrop * dt);
+      }
+
+      if (state.vitals.o2 <= 0) {
+        state.vitals.hull -= 6.5 * dt;
+        audio.playAlertBeep();
+      }
+      if (state.vitals.temp <= 0) {
+        state.vitals.hull -= 3.5 * dt;
+        audio.playAlertBeep();
+      }
+
+      // Research Data Accumulation
+      if (state.systems.lab.on) {
+        let rpRate = 3.2;
+        if (state.unlockedTech.has('t2_quantum')) rpRate *= 1.55;
+        if (state.reactor === 'OVR') rpRate *= 1.4;
+        if (state.reactor === 'AUX') rpRate *= 0.75;
+        state.vitals.science += rpRate * dt;
+      }
+
+      // Slipstream Extraction Drive Progress
+      if (state.systems.slipstream.on && !state.systems.slipstream.locked) {
+        const chargeRate = state.reactor === 'OVR' ? 4.8 : 3.4;
+        state.systems.slipstream.progress = Math.min(100, state.systems.slipstream.progress + chargeRate * dt);
+        if (state.systems.slipstream.progress >= 100) {
+          endGame(
+            true,
+            'The Slipstream Extraction Core tore open a stable Einstein-Rosen bridge, pulling the USCSS Erebus clear of the Oort-9 Anomaly Zone.'
+          );
+          return;
+        }
+      }
+
+      // Anomaly Spawning & Scanning Logic
+      if (!state.anomaly) {
+        const visPressure = Math.max(0, (vis - 28) / 75);
+        state.nextAnomalyCooldown -= dt * (1 + visPressure * 0.55);
+        if (state.nextAnomalyCooldown <= 0) {
+          spawnAnomaly();
+        }
+      } else {
+        state.anomaly.timer -= dt;
+        const isDetected = vis > state.anomaly.threshold;
+
+        if (isDetected && !state.anomaly.detected) {
+          audio.playAnomalySwell(true);
+        }
+        state.anomaly.detected = isDetected;
+
+        if (isDetected) {
+          state.anomaly.lockProgress = Math.min(100, state.anomaly.lockProgress + 42 * dt);
+          if (state.anomaly.lockProgress >= 100) {
+            state.anomaly.breaching = true;
+            const shieldMult = state.systems.shields.on ? 0.3 : 1.0;
+            state.vitals.hull -= state.anomaly.damagePerSec * shieldMult * dt;
+            audio.playAlertBeep();
+          }
+        } else {
+          state.anomaly.lockProgress = Math.max(0, state.anomaly.lockProgress - 36 * dt);
+          state.anomaly.breaching = false;
+        }
+
+        if (state.anomaly.timer <= 0) {
+          state.anomaliesEvaded += 1;
+          addLog(`ANOMALY DEPARTED: ${state.anomaly.name} lost spatial lock.`, 'good');
+          state.anomaly = null;
+          state.nextAnomalyCooldown = Math.max(7, 15 - state.unlockedTech.size * 0.65);
+        }
+      }
+
+      // Check Hull Failure
+      if (state.vitals.hull <= 0) {
+        state.vitals.hull = 0;
+        let reason = 'Hull integrity failed under extradimensional anomaly pressure.';
+        if (state.vitals.o2 <= 0) {
+          reason = 'Crew asphyxiated after prolonged Life Support blackout.';
+        } else if (state.vitals.temp <= 0) {
+          reason = 'Critical cabin hypothermia froze bridge life-support conduits.';
+        }
+        endGame(false, reason);
+        return;
+      }
+
+      updateUI();
+    }
+
+    function switchCrtTab(tabName) {
+      state.activeTab = tabName;
+      const tabRadar = document.getElementById('tabRadar');
+      const tabTech = document.getElementById('tabTech');
+      const viewRadar = document.getElementById('viewRadar');
+      const viewTech = document.getElementById('viewTech');
+
+      if (tabName === 'RADAR') {
+        tabRadar.className = 'hw-keycap hw-keycap-lit-green px-3 py-1 text-xs font-display tracking-wider cursor-pointer uppercase';
+        tabTech.className = 'hw-keycap px-3 py-1 text-xs font-display tracking-wider cursor-pointer flex items-center gap-1.5 uppercase';
+        viewRadar.classList.remove('hidden');
+        viewRadar.classList.add('flex');
+        viewTech.classList.add('hidden');
+        viewTech.classList.remove('flex');
+        resizeRadarCanvas();
+      } else {
+        tabTech.className = 'hw-keycap hw-keycap-lit-amber px-3 py-1 text-xs font-display tracking-wider cursor-pointer flex items-center gap-1.5 uppercase';
+        tabRadar.className = 'hw-keycap px-3 py-1 text-xs font-display tracking-wider cursor-pointer uppercase';
+        viewTech.classList.remove('hidden');
+        viewTech.classList.add('flex');
+        viewRadar.classList.add('hidden');
+        viewRadar.classList.remove('flex');
+        state.lastTechKey = '';
+        renderTechTree();
+      }
+    }
+
+    /**
+     * ============================================================================
+     * INITIALIZATION & EVENT WIRING
+     * ============================================================================
+     */
+    let lastFrameTime = 0;
+
+    function mainLoop(timestamp) {
+      if (!lastFrameTime) lastFrameTime = timestamp;
+      const dt = Math.min(0.1, (timestamp - lastFrameTime) / 1000);
+      lastFrameTime = timestamp;
+
+      stepSimulation(dt);
+      if (state.activeTab === 'RADAR') {
+        drawRadarCanvas(timestamp);
+      }
+
+      requestAnimationFrame(mainLoop);
+    }
+
+    function bindEvents() {
+      // Reactor buttons
+      document.querySelectorAll('.reactor-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setReactorMode(btn.getAttribute('data-reactor'));
+        });
+      });
+
+      // CRT Tabs
+      document.getElementById('tabRadar').addEventListener('click', () => switchCrtTab('RADAR'));
+      document.getElementById('tabTech').addEventListener('click', () => switchCrtTab('TECH'));
+
+      // Delegated click handler for Tech Tree purchase buttons
+      document.getElementById('techTreeContainer').addEventListener('click', (e) => {
+        const btn = e.target.closest('.tech-buy-btn');
+        if (btn && !btn.disabled) {
+          unlockTech(btn.getAttribute('data-tech-id'));
+        }
+      });
+
+      // Quick Blackout / Restore buttons
+      document.getElementById('btnSilentRunning').addEventListener('click', engageSilentRunning);
+      document.getElementById('btnRestoreNominal').addEventListener('click', restoreNominalCore);
+
+      // Audio toggle
+      document.getElementById('btnAudioToggle').addEventListener('click', () => {
+        audio.init();
+        const isOn = audio.toggle();
+        document.getElementById('audioIcon').textContent = isOn ? '🔊' : '🔇';
+        document.getElementById('audioLabel').textContent = isOn ? 'AUDIO: ON' : 'AUDIO: OFF';
+      });
+
+      // Manual / Help button
+      document.getElementById('btnHelp').addEventListener('click', () => {
+        const overlay = document.getElementById('modalOverlay');
+        if (state.status === 'PLAYING') {
+          state.status = 'PAUSED';
+          document.getElementById('modalBadge').className = 'w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_10px_#f59e0b]';
+          document.getElementById('modalTitle').textContent = 'FIELD MANUAL // SIMULATION PAUSED';
+          document.getElementById('modalStatsSummary').classList.add('hidden');
+          document.getElementById('modalActionBtn').textContent = 'RESUME COMMAND';
+          document.getElementById('modalActionBtn').className = 'hw-keycap hw-keycap-lit-green w-full py-3 font-display text-sm tracking-widest uppercase cursor-pointer';
+          overlay.classList.remove('hidden');
+        }
+      });
+
+      // Primary Modal Action Button
+      document.getElementById('modalActionBtn').addEventListener('click', () => {
+        audio.init();
+        audio.resume();
+        document.getElementById('modalOverlay').classList.add('hidden');
+
+        if (state.status === 'PAUSED') {
+          state.status = 'PLAYING';
+          lastFrameTime = performance.now();
+        } else {
+          resetGame();
+        }
+      });
+
+      // Keyboard Shortcuts (1-6 Breakers, Q/E Tabs, Space Silent Running)
+      window.addEventListener('keydown', (e) => {
+        if (state.status !== 'PLAYING') return;
+        const keyMap = {
+          '1': 'lab',
+          '2': 'life',
+          '3': 'sensors',
+          '4': 'shields',
+          '5': 'cryo',
+          '6': 'slipstream'
+        };
+        if (keyMap[e.key]) {
+          toggleSystem(keyMap[e.key]);
+        } else if (e.key === 'q' || e.key === 'Q') {
+          switchCrtTab('RADAR');
+        } else if (e.key === 'e' || e.key === 'E') {
+          switchCrtTab('TECH');
+        }
+      });
+
+      window.addEventListener('resize', resizeRadarCanvas);
+    }
+
+    window.onload = function () {
+      bindEvents();
+      renderBreakers();
+      renderTechTree();
+      updateUI();
+      resizeRadarCanvas();
+      requestAnimationFrame(mainLoop);
+    };
+  </script>
+</body>
+</html>
